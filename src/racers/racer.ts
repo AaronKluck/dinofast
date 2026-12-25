@@ -1,0 +1,41 @@
+import type { Group } from 'three'
+
+/** Any dino in its car. The race and the viewer only use what is here. x is forward, y is up, and the ground is at 0. */
+export interface Racer {
+  group: Group
+  /** One entry for each pair of wheels, for shadows and dust. */
+  axles: Axle[]
+  setColors(colors: Colors): void
+  /** Turns the wheels to match a distance driven. */
+  roll(distance: number): void
+  /**
+   * Moves everything that moves by itself: breathing, tail, and the special power's animation.
+   * `sincePower` is seconds since the power was used, and very large if it was not. Never moves `group` itself.
+   */
+  live(time: number, sincePower: number): void
+}
+
+/** A wheel's middle is at height r, and there is one on each side, z away from the center. */
+export interface Axle {
+  x: number
+  z: number
+  /** Radius and width of the wheels. */
+  r: number
+  w: number
+}
+
+export interface Colors {
+  main: string
+  dark: string
+  belly: string
+  car: string
+}
+
+/** Goes smoothly from 0 to 1 while t goes from a to b. */
+export function ease(a: number, b: number, t: number): number {
+  const u = Math.max(0, Math.min(1, (t - a) / (b - a)))
+  return u * u * (3 - 2 * u)
+}
+
+/** Goes smoothly from 0 to 1 during `rise`, and back to 0 during `fall`. */
+export const pulse = (rise: [number, number], fall: [number, number], t: number): number => ease(...rise, t) * (1 - ease(...fall, t))

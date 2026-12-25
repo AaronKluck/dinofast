@@ -1,0 +1,79 @@
+import { NeutralToneMapping, PCFShadowMap, Scene, WebGLRenderer } from 'three'
+import type { Racer } from '../racers/racer'
+import { addLight } from '../world/light'
+import { softShadow } from '../world/shadow'
+import { buildIsland } from './island'
+import { buildMenu, type Choice } from './menu'
+import { Turntable } from './turntable'
+
+/** One racer on its island. */
+interface Stage {
+  scene: Scene
+  racer: Racer
+}
+
+const canvas = document.querySelector<HTMLCanvasElement>('#stage')!
+const picture = document.querySelector<HTMLElement>('#picture')!
+const cost = document.querySelector<HTMLElement>('#cost')!
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = PCFShadowMap
+renderer.toneMapping = NeutralToneMapping
+const turntable = new Turntable(canvas, calm)
+
+const stages = new Map<string, Stage>()
+let showing: Stage
+let now = 0
+let powerAt = -9
+
+buildMenu((choice) => {
+  showing = stageFor(choice)
+  showing.racer.setColors(choice.colors)
+})
+document.querySelector<HTMLButtonElement>('#power')!.onclick = () => (powerAt = now)
+document.body.classList.add('ready')
+
+let last = performance.now()
+renderer.setAnimationLoop((time) => {
+  step(Math.min(0.1, Math.max(0, (time - last) / 1000)))
+  last = time
+})
+
+function step(dt: number): void {
+  now += dt
+  showing.racer.live(calm ? 0 : now, now - powerAt)
+  resize()
+  turntable.update(now, picture.getBoundingClientRect(), canvas.getBoundingClientRect())
+  renderer.render(showing.scene, turntable.camera)
+  const { triangles, calls } = renderer.info.render
+  cost.textContent = `${triangles.toLocaleString()} triangles, ${calls} draw calls`
+}
+
+function resize(): void {
+  const { clientWidth: wide, clientHeight: tall } = canvas
+  const ratio = Math.min(devicePixelRatio, 2)
+  if (canvas.width === Math.floor(wide * ratio) && canvas.height === Math.floor(tall * ratio)) return
+  renderer.setPixelRatio(ratio)
+  renderer.setSize(wide, tall, false)
+}
+
+/** Builds each version once, when it is first looked at. */
+function stageFor({ racer: info, full }: Choice): Stage {
+  const key = `${info.id} ${full}`
+  const made = stages.get(key) ?? buildStage(info.build(full), full)
+  stages.set(key, made)
+  return made
+}
+
+function buildStage(racer: Racer, full: boolean): Stage {
+  const scene = new Scene()
+  addLight(scene, renderer, full)
+  scene.add(racer.group, buildIsland(full))
+  if (!full) scene.add(softShadow(racer.axles))
+  return { scene, racer }
+}
+
+/** For looking around from the console, where an unattended page hardly draws by itself. */
+Object.assign(window, { viewer: { step, turn: turntable.turn.bind(turntable), cost: () => cost.textContent } })

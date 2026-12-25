@@ -1,0 +1,111 @@
+import {
+  Bone,
+  BufferAttribute,
+  Group,
+  Matrix4,
+  Skeleton,
+  SkinnedMesh,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+  type Object3D,
+} from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { limb, type Field, type Point } from '../../sculpt/fields'
+
+export type Joints<Name extends string> = Record<Name, Vector3>
+
+/** A bone goes from one joint to another. The thicker it is, the more of the body around it follows it. */
+export type BoneSpec<Name extends string> = [from: Name, to: Name, thick: number]
+
+interface RigBone<Name> {
+  from: Name
+  to: Name
+  bone: Bone
+  /** Which way it points when standing still. */
+  rest: Vector3
+  /** 1 on the surface of the bone, and less further away. */
+  pull: Field
+}
+
+/** A skeleton that is posed by saying where its joints are. */
+export class Rig<Name extends string> {
+  private readonly bones: RigBone<Name>[]
+  private readonly skeleton: Skeleton
+
+  constructor(
+    private readonly to: Object3D,
+    readonly rest: Joints<Name>,
+    specs: BoneSpec<Name>[],
+  ) {
+    this.bones = specs.map((spec) => this.makeBone(spec))
+    const undo = this.bones.map(({ bone }) => new Matrix4().setPosition(bone.position.clone().negate()))
+    this.skeleton = new Skeleton(this.bones.map((b) => b.bone), undo)
+  }
+
+  /** Moves every bone to go between its joints. */
+  pose(joints: Joints<Name>): void {
+    for (const { from, to, bone, rest } of this.bones) {
+      bone.position.copy(joints[from])
+      bone.quaternion.setFromUnitVectors(rest, joints[to].clone().sub(joints[from]).normalize())
+    }
+  }
+
+  /** Adds something soft, which bends with all the bones near it. */
+  addSoft(material: Material, parts: BufferGeometry[], shadows: boolean): void {
+    const mesh = new SkinnedMesh(this.attach(mergeGeometries(parts)), material)
+    mesh.castShadow = mesh.receiveShadow = shadows
+    // Its outline changes with the pose, so three.js cannot tell when it is out of view.
+    mesh.frustumCulled = false
+    this.to.add(mesh)
+    mesh.bind(this.skeleton, new Matrix4())
+  }
+
+  /** A group for hard things that follow one bone, such as teeth. Place them where they go when standing still. */
+  holder(from: Name, to: Name): Group {
+    const { bone } = this.bones.find((b) => b.from === from && b.to === to)!
+    const group = new Group()
+    group.position.copy(this.rest[from]).negate()
+    bone.add(group)
+    return group
+  }
+
+  private makeBone([from, to, thick]: BoneSpec<Name>): RigBone<Name> {
+    const [a, b] = [this.rest[from], this.rest[to]]
+    const distance = limb(a.toArray(), b.toArray(), 0)
+    const bone = new Bone()
+    bone.position.copy(a)
+    this.to.add(bone)
+    return { from, to, bone, rest: b.clone().sub(a).normalize(), pull: (x, y, z) => (thick / (distance(x, y, z) + 0.01)) ** 6 }
+  }
+
+  /** Works out which four bones move each point, and how much. */
+  private attach(shape: BufferGeometry): BufferGeometry {
+    const p = shape.getAttribute('position')
+    const [index, weight] = [new Uint16Array(p.count * 4), new Float32Array(p.count * 4)]
+    for (let i = 0; i < p.count; i++) {
+      const pulls = this.bones.map((b, n) => ({ n, pull: b.pull(p.getX(i), p.getY(i), p.getZ(i)) }))
+      const best = pulls.sort((a, b) => b.pull - a.pull).slice(0, 4)
+      const total = best.reduce((sum, b) => sum + b.pull, 0)
+      best.forEach((b, n) => ([index[i * 4 + n], weight[i * 4 + n]] = [b.n, b.pull / total]))
+    }
+    shape.setAttribute('skinIndex', new BufferAttribute(index, 4))
+    return shape.setAttribute('skinWeight', new BufferAttribute(weight, 4))
+  }
+}
+
+export const toVector = (p: Point): Vector3 => new Vector3(...p)
+
+/** `v` turned up (or down, if negative) around the sideways axis. */
+export const pitched = (v: Vector3, angle: number): Vector3 => v.clone().applyAxisAngle(new Vector3(0, 0, 1), angle)
+
+/** Where the elbow or knee goes when the ends of a limb are at `a` and `b`. `rest` has the limb's three joints when standing still. */
+export function middleJoint(a: Vector3, b: Vector3, rest: [Vector3, Vector3, Vector3]): Vector3 {
+  const [upper, lower] = [rest[0].distanceTo(rest[1]), rest[1].distanceTo(rest[2])]
+  const far = Math.min(a.distanceTo(b), (upper + lower) * 0.999)
+  const along = (upper ** 2 - lower ** 2 + far ** 2) / (2 * far)
+  const line = b.clone().sub(a).normalize()
+  const out = rest[1].clone().sub(rest[0].clone().add(rest[2]).multiplyScalar(0.5))
+  out.addScaledVector(line, -out.dot(line)).normalize()
+  return a.clone().addScaledVector(line, along).addScaledVector(out, Math.sqrt(Math.max(0, upper ** 2 - along ** 2)))
+}

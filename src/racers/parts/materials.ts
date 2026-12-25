@@ -1,0 +1,20 @@
+import { Color, MeshPhongMaterial, MeshPhysicalMaterial } from 'three'
+
+export type Plain = MeshPhysicalMaterial | MeshPhongMaterial
+
+/** A part with one color, such as a tooth or a hub. The light version has no reflections. */
+export function plain(full: boolean, color: string, roughness: number, metalness = 0): Plain {
+  if (full) return new MeshPhysicalMaterial({ color, roughness, metalness })
+  // Metal is mostly reflections. Without them, darker paint with a strong highlight comes closest.
+  const shown = new Color(color).multiplyScalar(metalness ? 0.42 : 1)
+  return new MeshPhongMaterial({ color: shown, shininess: (1 - roughness) * 110 + 2, specular: metalness ? '#d0d4da' : '#262626' })
+}
+
+/** What every car is made of. `paint` gets its color from the racer's colors. */
+export const carMaterials = (full: boolean) => ({
+  paint: plain(full, '#ffffff', 0.32, 0.1),
+  chrome: plain(full, '#c9ced6', 0.18, 1),
+  steel: plain(full, '#6d737d', 0.42, 0.85),
+  rubber: plain(full, '#2b2724', 0.92),
+})
+export type CarMaterials = ReturnType<typeof carMaterials>

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dinorace",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5373", "--strictPort"],
+      "port": 5373
+    },
+    {
+      "name": "racers",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5374", "--strictPort"],
+      "port": 5374
+    }
+  ]
+}
