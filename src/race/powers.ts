@@ -1,11 +1,7 @@
 import type { Entrant } from './field'
-import { begin, during, isDashing, isDizzy, isReady, SPIN, type Power } from './power'
-
-/** Where a car can be reached, measured between the middles of the cars. */
-interface Reach {
-  ahead: [from: number, to: number]
-  aside: number
-}
+import { hit, nearest, within, type Reach } from './hits'
+import { during, isDashing, type Power } from './power'
+import { cancel, raisesTail, TAIL } from './tail'
 
 const AIM: Reach = { ahead: [0, 9.5], aside: 4.6 }
 const BITE: Reach = { ahead: [0, 8], aside: 2.5 }
@@ -43,48 +39,25 @@ export const CHARGE: Power = {
   tempting: (self, others) => nearest(self, others, IN_LINE) !== undefined,
   act(self, others) {
     for (const other of others) {
-      if (isDashing(self) && canBeHit(other) && within(self, other, HORNS)) strike(self, other)
+      if (isDashing(self) && within(self, other, HORNS)) strike(self, other)
     }
   },
 }
 
-/** How close someone may come from behind or beside before the tail swings, and how far it gets. */
-const GUARD: Reach = { ahead: [-6, 2], aside: 3.6 }
-const SWEEP: Reach = { ahead: [-6.8, 3], aside: 4.2 }
-/** When the tail lands, and how long it keeps turning away others. */
-const LANDS: [number, number] = [0.28, 0.42]
-const SWING = 1
-/** Two cars are beside each other, and not one behind the other, from this angle on. Straight behind is 0. */
-const BESIDE = 0.44
-
-/** The Stegosaurus whacks anyone who catches up with it, all by itself. */
-export const TAIL: Power = {
-  recharge: 8,
-  dash: [0, 0],
-  boost: 1,
-  automatic: true,
-  tempting: () => false,
-  act(self, others) {
-    const comer = nearest(self, others.filter((e) => e.car.speed > self.car.speed), GUARD)
-    if (comer && isReady(self)) swing(self, comer)
-    if (!self.spent && during(LANDS, self.sincePower)) land(self)
-  },
+/** The Pteranodon flies over everyone. It hits nobody, and nobody can hit it. */
+export const GLIDE: Power = {
+  recharge: 9,
+  dash: [0.42, 3.5],
+  boost: 1.12,
+  aloft: [0.8, 3.5],
+  tempting: (self, others) => nearest(self, others, IN_LINE) !== undefined,
+  act: () => {},
 }
 
 /** By the `id` of the racer. */
-export const POWERS: Record<string, Power> = { trex: CHOMP, triceratops: CHARGE, stegosaurus: TAIL }
+export const POWERS: Record<string, Power> = { trex: CHOMP, triceratops: CHARGE, stegosaurus: TAIL, pteranodon: GLIDE }
 
 const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value))
-const canBeHit = (entrant: Entrant) => entrant.sinceSpin >= SPIN.safe
-
-function within(self: Entrant, other: Entrant, { ahead, aside }: Reach): boolean {
-  return during(ahead, other.car.distance - self.car.distance) && Math.abs(other.car.side - self.car.side) < aside
-}
-
-function nearest(self: Entrant, others: Entrant[], reach: Reach): Entrant | undefined {
-  const gap = (e: Entrant) => Math.abs(e.car.distance - self.car.distance)
-  return others.filter((e) => canBeHit(e) && within(self, e, reach)).sort((a, b) => gap(a) - gap(b))[0]
-}
 
 function swerve({ car }: Entrant, target: Entrant): void {
   const sideways = clamp((target.car.side - car.side) * 7, HOMING.speed)
@@ -92,51 +65,8 @@ function swerve({ car }: Entrant, target: Entrant): void {
   car.heading = -clamp(turn, HOMING.turn)
 }
 
-/** Swings the tail at someone. That cancels out if they are using their own power, or have a tail themselves and are not mostly behind. */
-function swing(self: Entrant, comer: Entrant): void {
-  turnTail(self, comer)
-  if (isAttacking(comer) || (isBeside(self, comer) && raisesTail(comer, self))) cancel(self, comer)
-}
-
-function land(self: Entrant): void {
-  if (!self.target || !within(self, self.target, SWEEP)) return
-  hit(self.target)
-  self.spent = true
-}
-
-function turnTail(self: Entrant, target: Entrant): void {
-  begin(self)
-  self.target = target
-  self.towards = Math.atan2(target.car.side - self.car.side, self.car.distance - target.car.distance)
-}
-
-/** Whether this car has a tail that is ready, or already swinging, to turn away the other. */
-function raisesTail(self: Entrant, other: Entrant): boolean {
-  if (!self.power.automatic || isDizzy(self)) return false
-  if (isReady(self)) turnTail(self, other)
-  return self.sincePower < SWING
-}
-
-function isBeside({ car: a }: Entrant, { car: b }: Entrant): boolean {
-  return Math.atan2(Math.abs(a.side - b.side), Math.abs(a.distance - b.distance)) > BESIDE
-}
-
-/** From when a power is used until its dash is over. */
-const isAttacking = ({ power, sincePower, spent }: Entrant) => !spent && sincePower < power.dash[1]
-
-function cancel(a: Entrant, b: Entrant): void {
-  a.spent = b.spent = true
-}
-
 /** Hits someone, unless their tail turns the attack away. */
 function strike(self: Entrant, other: Entrant): void {
   if (raisesTail(other, self)) cancel(self, other)
   else hit(other)
-}
-
-function hit(other: Entrant): void {
-  other.sinceSpin = 0
-  other.car.speed *= SPIN.speed
-  // Whatever it was doing is over.
-  other.spent = true
 }

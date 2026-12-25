@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { steerWell } from './driving'
 import { Field, type Entrant } from './field'
 import { isDizzy, SPIN, type Power } from './power'
-import { CHARGE, CHOMP, TAIL } from './powers'
+import { RACERS } from '../racers'
+import { CHARGE, CHOMP, GLIDE } from './powers'
+import { TAIL } from './tail'
 import { JUNGLE } from './track'
 
 const DT = 1 / 60
@@ -149,6 +151,48 @@ describe('the tail', () => {
     run(field, 2)
     expect(slow.car.distance).toBeLessThan(player.car.distance)
     expect(wasHit(slow)).toBe(false)
+  })
+})
+
+describe('the glide', () => {
+  it('passes over cars in the way without touching them', () => {
+    const { field, rivals: [slow], player } = use(GLIDE, [14, 0])
+    Object.assign(slow, { pace: 0.5, power: { ...CHOMP, recharge: 99 } })
+    slow.car.speed = 11
+    let sideways = 0
+    for (let t = 0; t < 3; t += DT) {
+      field.tick(steerWell(field.player.car, JUNGLE), DT)
+      sideways = Math.max(sideways, Math.abs(player.car.side))
+    }
+    expect(player.car.distance).toBeGreaterThan(slow.car.distance + 5)
+    expect(sideways).toBeLessThan(1)
+    expect([wasHit(player), wasHit(slow)]).toEqual([false, false])
+  })
+
+  it('is safe from every other power, from the start until after landing', () => {
+    for (const power of [CHOMP, CHARGE, TAIL]) {
+      const { field, rivals: [rival], player } = use(GLIDE, [power === TAIL ? 6 : -6, 0])
+      rival.power = power
+      field.usePower(rival)
+      run(field, 4.4)
+      expect(wasHit(player)).toBe(false)
+    }
+  })
+
+  it('does not slow down over grass', () => {
+    const { field, player } = use(GLIDE)
+    run(field, 1)
+    player.car.side = 6.8
+    const { speed } = player.car
+    field.tick(0, DT)
+    expect(player.car.speed).toBeGreaterThanOrEqual(speed)
+  })
+
+  it('is above the others exactly while the animation is', () => {
+    const racer = RACERS.find(({ id }) => id === 'pteranodon')!.build(false)
+    for (const since of [GLIDE.aloft![0], 2, GLIDE.aloft![1]]) expect(racer.height!(since)).toBeGreaterThan(1)
+    expect(racer.height!(GLIDE.aloft![0] - 0.4)).toBeLessThan(0.5)
+    expect(racer.height!(GLIDE.aloft![1] + 0.4)).toBeLessThan(0.5)
   })
 })
 

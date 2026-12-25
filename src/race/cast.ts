@@ -38,6 +38,11 @@ export class Cast {
     })
   }
 
+  /** How far the player is above the ground. */
+  height(field: Field, id: string): number {
+    return this.players.get(id)!.height(field.player)
+  }
+
   hideRivals(): void {
     for (const rival of this.rivals) rival.hide()
   }

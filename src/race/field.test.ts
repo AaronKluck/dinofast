@@ -4,7 +4,8 @@ import { paces } from './difficulty'
 import { steerWell } from './driving'
 import { Field, LAPS } from './field'
 import { SPIN, type Power } from './power'
-import { CHARGE, CHOMP, TAIL } from './powers'
+import { CHARGE, CHOMP, GLIDE } from './powers'
+import { TAIL } from './tail'
 import { passing } from './rival'
 import { JUNGLE } from './track'
 
@@ -13,7 +14,7 @@ type Player = (field: Field, time: number) => number
 
 /** The place of a pretend player at the finish. */
 function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP): number {
-  const field = new Field(JUNGLE, paces(losses), seed, [CHARGE, TAIL, CHOMP, CHARGE, power])
+  const field = new Field(JUNGLE, paces(losses), seed, [CHARGE, TAIL, GLIDE, CHOMP, power])
   for (let time = 0; !field.player.finished && time < 400; time += DT) field.tick(play(field, time), DT)
   return field.player.finished!
 }

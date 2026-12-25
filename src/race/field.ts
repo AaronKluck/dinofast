@@ -1,5 +1,5 @@
 import { drive, newCar, steerWell, type Car } from './driving'
-import { begin, dash, isDashing, isDizzy, isReady, SPIN, type Power } from './power'
+import { begin, dash, isAloft, isDashing, isDizzy, isReady, SPIN, type Power } from './power'
 import { CHOMP } from './powers'
 import { planRival, type Rival } from './rival'
 import type { Track } from './track'
@@ -85,7 +85,7 @@ export class Field {
     entrant.sinceSpin += dt
     const steer = this.steering(entrant, playerSteer, dt)
     if (!isDizzy(entrant)) dash(entrant, dt)
-    drive(entrant.car, isDizzy(entrant) ? 0 : steer, this.track, dt, topSpeed(entrant))
+    drive(entrant.car, isDizzy(entrant) ? 0 : steer, this.track, dt, topSpeed(entrant), isAloft(entrant))
   }
 
   private steering(entrant: Entrant, playerSteer: number, dt: number): number {
@@ -102,9 +102,9 @@ export class Field {
     return this.entrants.filter((e) => e !== entrant)
   }
 
-  /** Dizzy cars do not block the road, or hitting someone would mean running into them. */
+  /** Cars in the air are above the others. Dizzy cars do not block the road, or hitting someone would mean running into them. */
   private keepApart(): void {
-    const solid = this.entrants.filter((e) => !isDizzy(e))
+    const solid = this.entrants.filter((e) => !isDizzy(e) && !isAloft(e))
     solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => bump(a.car, b.car)))
   }
 }

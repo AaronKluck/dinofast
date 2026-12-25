@@ -72,8 +72,9 @@ export class Race {
     this.showCars(dt)
     this.showHud()
     const { car } = this.field.player
-    if (this.stage === 'start') this.chase.admire(this.track, car, aspect, this.time)
-    else this.chase.follow(this.track, car, aspect, dt)
+    const height = this.cast.height(this.field, this.picker.chosen.id)
+    if (this.stage === 'start') this.chase.admire(this.track, car, height, aspect, this.time)
+    else this.chase.follow(this.track, car, height, aspect, dt)
     this.renderer.render(this.scene, this.chase.camera)
   }
 

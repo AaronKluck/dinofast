@@ -4,7 +4,7 @@ import type { Racer } from '../racers/racer'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
-import { isReady, SPIN } from './power'
+import { isAloft, isReady, SPIN } from './power'
 import type { Track } from './track'
 
 /** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
@@ -35,6 +35,11 @@ export class Actor {
     this.racer.live(time, entrant.sincePower, entrant.towards)
   }
 
+  /** How far it is above the ground, for racers that fly. */
+  height({ sincePower }: Entrant): number {
+    return this.racer.height?.(sincePower) ?? 0
+  }
+
   hide(): void {
     this.rider.visible = false
   }
@@ -47,9 +52,9 @@ export class Actor {
     this.rider.visible = near > -SEEN.behind && near < SEEN.ahead
   }
 
-  /** Where the back wheels touch the ground, or nothing if the car is out of view or hardly moving. */
-  dustPlaces({ car }: Entrant): Vector3[] {
-    if (!this.rider.visible || car.speed < 8) return []
+  /** Where the back wheels touch the ground, or nothing if the car is out of view, in the air or hardly moving. */
+  dustPlaces(entrant: Entrant): Vector3[] {
+    if (!this.rider.visible || entrant.car.speed < 8 || isAloft(entrant)) return []
     this.rider.updateMatrixWorld()
     const { x, z, r } = this.racer.axles[0]
     return [-z, z].map((side) => this.rider.localToWorld(new Vector3(x - r, 0, side)))

@@ -15,26 +15,26 @@ export class ChaseCamera {
     this.angle = track.at(car.distance).angle
   }
 
-  /** Circles slowly in front of a car that is waiting. */
-  admire(track: Track, car: Car, aspect: number, time: number): void {
+  /** Circles slowly in front of a car that is waiting. `height` is how far it is above the ground. */
+  admire(track: Track, car: Car, height: number, aspect: number, time: number): void {
     const { x, z, angle } = track.beside(car.distance, car.side)
     const around = angle - 0.65 + Math.sin(time * 0.4) * 0.35
-    const back = 7.5 * Math.max(1, 1 / aspect)
-    this.camera.position.set(x + Math.cos(around) * back, 2.6, z - Math.sin(around) * back)
+    const back = (7.5 + height * 1.1) * Math.max(1, 1 / aspect)
+    this.camera.position.set(x + Math.cos(around) * back, 2.6 + height * 0.3, z - Math.sin(around) * back)
     // Looking a little low leaves room for the button below the dino.
-    this.camera.lookAt(x, 0.75, z)
+    this.camera.lookAt(x, 0.75 + height * 0.85, z)
     this.lens(aspect, 45)
   }
 
-  follow(track: Track, car: Car, aspect: number, dt: number): void {
+  follow(track: Track, car: Car, height: number, aspect: number, dt: number): void {
     const { x, z, angle } = track.beside(car.distance, car.side)
     this.angle += turnBetween(this.angle, angle + car.heading * 0.45) * Math.min(1, dt * 4.5)
     const forward = new Vector3(Math.cos(this.angle), 0, -Math.sin(this.angle))
     const { camera } = this
     // Narrow pages need to be further away to show the road.
     const back = BEHIND * Math.max(1, 1.15 / aspect)
-    camera.position.set(x, ABOVE * Math.max(1, 1 / aspect), z).addScaledVector(forward, -back)
-    camera.lookAt(new Vector3(x, 1.5, z).addScaledVector(forward, 6))
+    camera.position.set(x, ABOVE * Math.max(1, 1 / aspect) + height * 0.8, z).addScaledVector(forward, -back)
+    camera.lookAt(new Vector3(x, 1.5 + height * 0.5, z).addScaledVector(forward, 6))
     this.lens(aspect, 56 + 9 * (car.speed / RULES.topSpeed) ** 2)
   }
 
