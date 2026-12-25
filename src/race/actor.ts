@@ -1,0 +1,77 @@
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Vector3, type Object3D } from 'three'
+import type { RacerInfo } from '../racers'
+import type { Colors, Racer } from '../racers/racer'
+import { softShadow } from '../world/shadow'
+import { RULES } from './driving'
+import type { Entrant } from './field'
+import { SPIN } from './powers'
+import type { Track } from './track'
+
+/** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
+const SEEN = { behind: 14, ahead: 190 }
+
+/** Shows one of the cars in the race. */
+export class Actor {
+  /** Holds the racer, so that it can lean, hop and spin while its own animation plays. */
+  private readonly rider = new Group()
+  private readonly stars = ringOfStars()
+  private readonly racer: Racer
+
+  constructor(to: Object3D, info: RacerInfo, colors: Colors, full: boolean) {
+    this.racer = info.build(full)
+    this.racer.setColors(colors)
+    this.rider.add(this.racer.group, this.stars)
+    this.rider.rotation.order = 'YXZ'
+    if (!full) this.rider.add(softShadow(this.racer.axles))
+    to.add(this.rider)
+  }
+
+  get position(): Vector3 {
+    return this.rider.position
+  }
+
+  update({ car, sincePower, sinceSpin }: Entrant, track: Track, time: number): void {
+    const { x, z, angle } = track.beside(car.distance, car.side)
+    const fast = car.speed / RULES.topSpeed
+    const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
+    const spin = Math.min(1, sinceSpin / SPIN.lasts)
+    const jolt = Math.sin(car.distance * 0.9)
+    this.rider.position.set(x, 0.05 + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
+    // Two whole turns, quick at first.
+    this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
+    this.stars.visible = sinceSpin < SPIN.lasts + 0.6
+    this.stars.rotation.y = time * 7
+    this.racer.roll(car.distance)
+    this.racer.live(time, sincePower)
+  }
+
+  /** Leaves out cars that the camera cannot see. */
+  hideUnlessNear(self: Entrant, watched: Entrant, lap: number): void {
+    const ahead = self.car.distance - watched.car.distance
+    // Someone a lap ahead or behind can still be close by.
+    const near = ahead - Math.round(ahead / lap) * lap
+    this.rider.visible = near > -SEEN.behind && near < SEEN.ahead
+  }
+
+  /** Where the back wheels touch the ground, or nothing if the car is out of view or hardly moving. */
+  dustPlaces({ car }: Entrant): Vector3[] {
+    if (!this.rider.visible || car.speed < 8) return []
+    this.rider.updateMatrixWorld()
+    const { x, z, r } = this.racer.axles[0]
+    return [-z, z].map((side) => this.rider.localToWorld(new Vector3(x - r, 0, side)))
+  }
+}
+
+/** Dizzy stars that circle above the head. */
+function ringOfStars(): Group {
+  const group = new Group()
+  const [shape, gold] = [new OctahedronGeometry(0.2), new MeshBasicMaterial({ color: '#ffd23c' })]
+  for (let i = 0; i < 5; i++) {
+    const star = new Mesh(shape, gold)
+    const a = (i / 5) * Math.PI * 2
+    star.position.set(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95)
+    group.add(star)
+  }
+  group.position.set(0.9, 3.1, 0)
+  return group
+}

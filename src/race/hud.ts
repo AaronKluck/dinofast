@@ -21,8 +21,20 @@ export const hud = {
     ;[...flags.children].forEach((flag, i) => flag.classList.toggle('done', i < done))
   },
 
-  /** From 0 (just used) to 1 (ready). */
-  charge(part: number): void {
+  /** Which place the player is in, from 1. */
+  place(place: number): void {
+    find('place').textContent = String(place)
+    find('place').dataset.place = String(place)
+  },
+
+  medal(place: number): void {
+    find('medal').dataset.place = String(place)
+    find('medal').querySelector('text')!.textContent = String(place)
+  },
+
+  /** `part` goes from 0 (just used) to 1 (ready). With `now`, the button jumps, because someone is close enough. */
+  charge(part: number, now: boolean): void {
+    this.power.classList.toggle('now', now)
     this.power.style.setProperty('--charge', `${Math.round(part * 100)}%`)
     this.power.classList.toggle('ready', part >= 1)
   },

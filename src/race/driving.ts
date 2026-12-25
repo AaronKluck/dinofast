@@ -32,10 +32,10 @@ export interface Car {
 
 export const newCar = (distance = 0, side = 0): Car => ({ distance, side, heading: 0, speed: 0, sinceBump: 99 })
 
-/** Moves a car by a short time. `steer` goes from -1 (left) to 1 (right). The gas is always on. */
-export function drive(car: Car, steer: number, track: Track, dt: number): void {
+/** Moves a car by a short time. `steer` goes from -1 (left) to 1 (right). The gas is always on, and `pace` is the part of the top speed it aims for. */
+export function drive(car: Car, steer: number, track: Track, dt: number, pace = 1): void {
   const { bend } = track.at(car.distance)
-  const top = RULES.topSpeed * (Math.abs(car.side) > ROAD ? RULES.grass : 1)
+  const top = RULES.topSpeed * pace * (Math.abs(car.side) > ROAD ? RULES.grass : 1)
   // Slowing down on grass is quicker than speeding up.
   car.speed += (top - car.speed) * Math.min(1, dt * RULES.pickup * (car.speed > top ? 3 : 1))
   const along = (car.speed * Math.cos(car.heading)) / (1 + car.side * bend)

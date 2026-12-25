@@ -21,6 +21,14 @@ button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
 #laps .cloth { fill: var(--cream); }
 #laps .done .cloth { fill: var(--red); }
 
+#place { position: fixed; top: 14px; right: 24px; width: clamp(68px, 13vmin, 104px); aspect-ratio: 1; display: grid; place-content: center; border-radius: 50%; background: var(--cream); border: 6px solid #b98a5a; color: var(--ink); font: 900 clamp(38px, 8vmin, 64px)/1 "Arial Rounded MT Bold", "Arial Black", system-ui, sans-serif; pointer-events: none; }
+#place[data-place="1"] { background: #ffd23c; border-color: #e09b12; }
+#medal { position: fixed; left: 50%; top: 3%; translate: -50%; width: min(27vmin, 30vh); height: auto; aspect-ratio: 5 / 6; pointer-events: none; animation: drop .7s cubic-bezier(.3, 1.6, .5, 1); --metal: #c9a27a; }
+#medal[data-place="1"] { --metal: #ffd23c; }
+#medal[data-place="2"] { --metal: #d5dde3; }
+#medal[data-place="3"] { --metal: #e0965a; }
+@keyframes drop { from { transform: translateY(-120%) rotate(-12deg); } }
+
 #lights { position: fixed; top: 9%; left: 50%; translate: -50%; display: flex; gap: 14px; padding: 14px 18px; border-radius: 44px; background: var(--ink); pointer-events: none; }
 #lights i { width: clamp(44px, 8vmin, 72px); aspect-ratio: 1; border-radius: 50%; background: #1d5255; }
 #lights i.on { background: #ff4a2e; }
@@ -35,11 +43,13 @@ button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
 #power span { position: absolute; inset: 9%; border-radius: 50%; background: var(--cream); padding: 13%; opacity: .75; }
 #power.ready span { opacity: 1; }
 #power:active { scale: .94; }
+#power.now { animation: jump .32s infinite alternate ease-in-out; box-shadow: 0 0 0 8px #ffd23c; }
+@keyframes jump { to { transform: scale(1.13) rotate(-5deg); } }
 
 .big { position: fixed; left: 50%; bottom: 7%; translate: -50%; width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--red); padding: 3.6vmin; box-shadow: 0 9px 0 #8c2417; }
 .big:active { transform: translateY(6px); box-shadow: 0 3px 0 #8c2417; }
-[data-stage=start] :is(#laps, #power, .arrow), [data-stage=finish] :is(#power, .arrow) { display: none; }
-body:not([data-stage=start]) #go, body:not([data-stage=finish]) #again { display: none; }
+[data-stage=start] :is(#laps, #place, #power, .arrow), [data-stage=finish] :is(#place, #power, .arrow) { display: none; }
+body:not([data-stage=start]) #go, body:not([data-stage=finish]) :is(#again, #medal) { display: none; }
 #wait { position: fixed; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; font: 600 20px system-ui, sans-serif; color: var(--ink); }
 .ready #wait { display: none; }
 </style>
@@ -47,6 +57,8 @@ body:not([data-stage=start]) #go, body:not([data-stage=finish]) #again { display
 <body data-stage="start">
 <canvas id="stage" aria-label="A dinosaur race"></canvas>
 <div id="laps"><svg viewBox="0 0 40 40"><path d="M9 4v33" stroke="#0d3b3e" stroke-width="4" stroke-linecap="round"/><path class="cloth" d="M11 6c8-4 14 4 23 0v16c-9 4-15-4-23 0z" stroke="#0d3b3e" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="place"></div>
+<svg id="medal" viewBox="0 0 100 120" role="img" aria-label="Your place"><path d="M22 0h22l14 40H36zM78 0H56L42 40h22z" fill="#d5402b" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="76" r="40" fill="var(--metal)" stroke="#0d3b3e" stroke-width="4"/><circle cx="50" cy="76" r="31" fill="none" stroke="#fff6df" stroke-width="3" opacity=".7"/><text x="50" y="94" text-anchor="middle" font-family="Arial Rounded MT Bold, Arial Black, system-ui, sans-serif" font-weight="900" font-size="50" fill="#0d3b3e"></text></svg>
 <div id="lights" hidden><i></i><i></i><i></i></div>
 <svg id="left" class="arrow" viewBox="0 0 40 40"><path d="M26 6 10 20l16 14z" fill="#fff6df" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/></svg>
 <svg id="right" class="arrow" viewBox="0 0 40 40"><path d="m14 6 16 14-16 14z" fill="#fff6df" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/></svg>

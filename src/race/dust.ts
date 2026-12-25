@@ -1,6 +1,6 @@
 import { InstancedMesh, IcosahedronGeometry, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three'
 
-const COUNT = 60
+const COUNT = 160
 const LIFE = 0.55
 
 /** Puffs of dirt behind the wheels. */
@@ -14,9 +14,9 @@ export class Dust {
     this.mesh.frustumCulled = false
   }
 
-  /** `places` is where the back wheels touch the ground. The more `amount`, from 0 to 1, the more puffs. */
-  update(places: Vector3[], amount: number, dt: number): void {
-    this.wait -= dt * amount
+  /** `places` is where wheels are throwing up dirt. */
+  update(places: Vector3[], dt: number): void {
+    this.wait -= dt
     if (this.wait < 0) {
       this.wait = 0.03
       for (const at of places) this.puff(at)
