@@ -11,12 +11,13 @@ import { once } from '../parts/once'
 import { Rig } from '../parts/rig'
 import { both, horn, join } from '../parts/shapes'
 import { skin, SkinPaint } from '../parts/skin'
-import { pulse, type Racer } from '../racer'
+import type { Racer } from '../racer'
 import { body, FINGERS, H, RAISED_TOE, SKULL, TAIL_TIP, TOES } from './body'
 import { buildCar, carField, DECK, FRONT, NOZZLE, REAR } from './car'
 import { feathers } from './feathers'
 import { addFace, addJaw, ROOF } from './head'
-import { BONES, height, pose, REST, springStretch, type Joint } from './pose'
+import { bounce, jump } from './jump'
+import { BONES, pose, REST, type Joint } from './pose'
 
 const [BONE, CLAW] = ['#eadbb6', '#3b3029']
 const BODY = body()
@@ -35,6 +36,8 @@ export function buildVelociraptor(full: boolean): Racer {
   const jaw = addJaw(skull, paint, bone, full)
   const burn = addFire(car.body, NOZZLE, full)
   const glow = new Glow([car.rubber, plumes], [bone])
+  let prey: number | undefined
+  const pounce = (since: number) => (prey === undefined ? jump(since) : bounce(since, prey))
   return {
     group,
     axles: [REAR, FRONT],
@@ -45,21 +48,20 @@ export function buildVelociraptor(full: boolean): Racer {
     },
     setReady: (ready) => glow.setReady(ready),
     roll: car.roll,
-    height,
+    setPrey: (headHeight) => void (prey = headHeight),
+    height: (since) => pounce(since).height,
     live(time, since) {
       glow.live(time)
-      rig.pose(pose(time, since))
-      jaw.rotation.z = -0.1 + Math.sin(time * 2.6) * 0.02 - 0.5 * pulse([0.26, 0.42], [1.1, 1.3], since)
-      car.stretch(springStretch(since))
-      car.body.position.y = height(since)
-      car.body.rotation.z = tilt(since)
-      burn(pulse([0.34, 0.44], [2.3, 2.7], since), since)
+      const now = pounce(since)
+      rig.pose(pose(time, now.crouch, now.leap))
+      jaw.rotation.z = -0.1 + Math.sin(time * 2.6) * 0.02 - 0.5 * now.bite
+      car.stretch(now.spring)
+      car.body.position.y = now.height
+      car.body.rotation.z = now.tilt
+      burn(now.fire, since)
     },
   }
 }
-
-/** The nose goes up at the start of the jump, and down to land. */
-const tilt = (since: number): number => 0.34 * pulse([0.32, 0.46], [0.5, 0.95], since) - 0.24 * pulse([0.7, 1.05], [1.18, 1.32], since)
 
 function addBody(rig: Rig<Joint>, paint: SkinPaint, full: boolean): void {
   const bounds = within([TAIL_TIP[0] - 0.12, SKULL[0] + H], [DECK.y - 0.06, SKULL[1] + 0.32], 0.6)

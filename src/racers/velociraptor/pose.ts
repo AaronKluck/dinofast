@@ -1,8 +1,6 @@
-import { MathUtils } from 'three'
 import type { Point } from '../../sculpt/fields'
 import { pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
 import { plantLimbs } from '../parts/twoLegs'
-import { pulse } from '../racer'
 import { ANKLE, ELBOW, FINGERS, HAND, HIP, KNEE, onHead, SHOULDER, SKULL, SOLE, TAIL_TIP, TOES } from './body'
 
 type Middle = 'hips' | 'chest' | 'neck' | 'skull' | 'nose' | 'tail' | 'tailTip'
@@ -27,28 +25,8 @@ export const BONES: BoneSpec<Joint>[] = [
   ]),
 ]
 
-/** When the car is in the air, in seconds since the power was used. */
-export const AIR = [0.32, 1.3] as const
-const HIGHEST = 3.3
-
-/** How far the car is above the ground: up fast, over the prey, down fast, and a small bounce. */
-export function height(since: number): number {
-  // From -1 when it leaves the ground to 1 when it lands.
-  const u = MathUtils.clamp(MathUtils.mapLinear(since, ...AIR, -1, 1), -1, 1)
-  return HIGHEST * (1 - u ** 4) + 0.16 * pulse([1.3, 1.4], [1.4, 1.52], since)
-}
-
-/** How much longer the spring is than when it is squeezed together. It pushes off the ground, then dangles and wobbles. */
-export function springStretch(since: number): number {
-  const t = Math.max(0, since - 0.38)
-  const dangling = 0.6 + 0.45 * Math.cos(t * 24) * Math.exp(-t * 3)
-  return pulse([0.1, 0.26], [0.95, 1.2], since) * Math.min(0.1 + height(since), dangling)
-}
-
-/** Sneaks down, then stretches out in the air. */
-export function pose(time: number, since: number): Joints<Joint> {
-  const crouch = pulse([0, 0.24], [0.3, 0.42], since) + 0.8 * pulse([1.24, 1.36], [1.42, 1.75], since)
-  const leap = pulse([0.3, 0.5], [1.05, 1.35], since)
+/** Sneaks down when he crouches, and stretches out when he leaps. Both go from 0 to 1. */
+export function pose(time: number, crouch: number, leap: number): Joints<Joint> {
   const joints = { ...REST }
   bendSpine(joints, crouch, leap, Math.sin(time * 2.6) * 0.012)
   swingTail(joints, crouch, leap, time)

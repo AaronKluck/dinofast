@@ -15,6 +15,11 @@ export interface Racer {
   roll(distance: number): void
   /** How far it is above the ground at a moment of its power, for racers that can fly. `live` puts it there. */
   height?(sincePower: number): number
+  /**
+   * Says how high the head is that it bounces off during its power, above the ground, or undefined if there is none.
+   * It may change a bit all the time. For racers that jump on others.
+   */
+  setPrey?(headHeight: number | undefined): void
   /** Something that the power leaves on the road, for racers that do. The race or the viewer puts it there. */
   leaves?: Leftover
   /**

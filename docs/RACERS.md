@@ -30,6 +30,13 @@ Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setRe
 
 The Spinosaurus's splash leaves a puddle. It must stay where it fell while the car drives on, so it is not part of `group`. Instead, `leaves` says how to build it, and when and where it lands. The race and the viewer put it on the road.
 
+## Jumping on others
+
+The Velociraptor bounces off the head of the racer ahead. The race tells it with `setPrey` how high that head is. With
+nobody ahead, it does a single jump instead. Every racer says in `index.ts` how high its head is (`headHeight`), at
+`HEAD_X` ahead of the middle of its car. In the viewer, each press of the power sends another racer by to jump on,
+and then nobody.
+
 ## Flying
 
 The Pteranodon and the Velociraptor leave the ground. Their `live` lifts everything inside `group`, but never `group` itself, so shadows can stay on the ground. Their `height(sincePower)` says how high they are, for the viewer's camera and the race.
