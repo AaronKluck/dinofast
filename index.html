@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dinorace</title>
+<meta name="claude:search" content="A 3D racing game for young children in which dinosaurs drive homemade cars around a jungle track. The gas is automatic; the player steers with the cursor, arrow keys or by holding the left or right side of the screen, and uses a special power that recharges. Pictures instead of words.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+:root { color-scheme: light; --ink: #0d3b3e; --cream: #fff6df; --red: #d5402b; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #cfe9c4; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+svg { display: block; width: 100%; height: 100%; }
+button { border: 0; padding: 0; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
+[hidden] { display: none !important; }
+
+#laps { position: fixed; top: 18px; left: 20px; display: flex; gap: 8px; pointer-events: none; }
+#laps svg { width: 46px; height: 46px; opacity: .45; }
+#laps svg.done { opacity: 1; }
+#laps .cloth { fill: var(--cream); }
+#laps .done .cloth { fill: var(--red); }
+
+#lights { position: fixed; top: 9%; left: 50%; translate: -50%; display: flex; gap: 14px; padding: 14px 18px; border-radius: 44px; background: var(--ink); pointer-events: none; }
+#lights i { width: clamp(44px, 8vmin, 72px); aspect-ratio: 1; border-radius: 50%; background: #1d5255; }
+#lights i.on { background: #ff4a2e; }
+#lights.green i.on { background: #6fdc3c; }
+
+.arrow { position: fixed; bottom: 26px; width: clamp(56px, 11vmin, 92px); height: auto; aspect-ratio: 1; pointer-events: none; }
+#left { left: 22px; }
+/* Fingers steer right anywhere in the right half of the page, so the arrow has to be in that half too. */
+#right { right: calc(clamp(104px, 21vmin, 168px) + 44px); }
+
+#power { position: fixed; right: 24px; bottom: 24px; width: clamp(104px, 21vmin, 168px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--red) var(--charge, 100%), #7d6a58 0); }
+#power span { position: absolute; inset: 9%; border-radius: 50%; background: var(--cream); padding: 13%; opacity: .75; }
+#power.ready span { opacity: 1; }
+#power:active { scale: .94; }
+
+.big { position: fixed; left: 50%; bottom: 7%; translate: -50%; width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--red); padding: 3.6vmin; box-shadow: 0 9px 0 #8c2417; }
+.big:active { transform: translateY(6px); box-shadow: 0 3px 0 #8c2417; }
+[data-stage=start] :is(#laps, #power, .arrow), [data-stage=finish] :is(#power, .arrow) { display: none; }
+body:not([data-stage=start]) #go, body:not([data-stage=finish]) #again { display: none; }
+#wait { position: fixed; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; font: 600 20px system-ui, sans-serif; color: var(--ink); }
+.ready #wait { display: none; }
+</style>
+</head>
+<body data-stage="start">
+<canvas id="stage" aria-label="A dinosaur race"></canvas>
+<div id="laps"><svg viewBox="0 0 40 40"><path d="M9 4v33" stroke="#0d3b3e" stroke-width="4" stroke-linecap="round"/><path class="cloth" d="M11 6c8-4 14 4 23 0v16c-9 4-15-4-23 0z" stroke="#0d3b3e" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+<div id="lights" hidden><i></i><i></i><i></i></div>
+<svg id="left" class="arrow" viewBox="0 0 40 40"><path d="M26 6 10 20l16 14z" fill="#fff6df" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/></svg>
+<svg id="right" class="arrow" viewBox="0 0 40 40"><path d="m14 6 16 14-16 14z" fill="#fff6df" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/></svg>
+<button id="power" aria-label="Chomp"><span><svg viewBox="0 0 60 60"><path d="M4 26C6 10 26 4 54 12c3 1 4 8 1 12L10 30z" fill="#4c9a2a"/><path d="M8 38c14 2 28 5 42 12 2 1-1 6-4 6C26 58 8 54 4 44z" fill="#4c9a2a"/><path d="m16 29 4 10 4-11zm11-2 4 11 4-12zm11-1 4 10 4-11zM18 40l3-7 4 8zm11 3 3-8 4 10zm11 4 2-8 5 11z" fill="#fff" stroke="#0d3b3e" stroke-width="1.4" stroke-linejoin="round"/><circle cx="21" cy="17" r="4.5" fill="#f2b522"/><circle cx="22" cy="17" r="2" fill="#0d3b3e"/></svg></span></button>
+<button id="go" class="big" aria-label="Start"><svg viewBox="0 0 60 60"><path d="M18 9 50 30 18 51z" fill="#fff6df" stroke="#fff6df" stroke-width="6" stroke-linejoin="round"/></svg></button>
+<button id="again" class="big" aria-label="Race again"><svg viewBox="0 0 60 60"><path d="M47 20A21 21 0 1 0 51 33" fill="none" stroke="#fff6df" stroke-width="8" stroke-linecap="round"/><path d="M52 6v18H34z" fill="#fff6df" stroke="#fff6df" stroke-width="3" stroke-linejoin="round"/></svg></button>
+<p id="wait">Sculpting dinosaurs. If nothing appears, this browser can't draw 3D pages.</p>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

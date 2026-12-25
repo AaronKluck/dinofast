@@ -4,6 +4,7 @@ import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { addFire } from '../parts/fire'
 import { plain } from '../parts/materials'
+import { once } from '../parts/once'
 import { Rig } from '../parts/rig'
 import { both, join, place } from '../parts/shapes'
 import { skin, SkinPaint } from '../parts/skin'
@@ -51,7 +52,8 @@ const gape = ({ back, ram, toss }: Charge): number => 0.07 + 0.42 * back + 0.3 *
 
 function addBody(rig: Rig<Joint>, paint: SkinPaint, full: boolean): void {
   const bounds = within([TAIL_TIP[0] - 0.13, SKULL[0] + 0.35], [PAN.y - 0.1, 2.5], 0.75)
-  rig.addSoft(skin(full, paint, { mouth: 'false' }), [sculpt(BODY, bounds, full ? 0.032 : 0.069, EVERYTHING)], full)
+  const shape = once(`triceratops body ${full}`, () => rig.attach(sculpt(BODY, bounds, full ? 0.032 : 0.069, EVERYTHING)))
+  rig.addSoft(skin(full, paint, { mouth: 'false' }), shape, full)
 }
 
 /** One hoof on the end of every toe, pointing away from the middle of the foot. */

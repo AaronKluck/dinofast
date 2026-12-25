@@ -4,6 +4,7 @@ import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { addEyes } from '../parts/eyes'
 import { tinted, type Plain } from '../parts/materials'
+import { once } from '../parts/once'
 import { aim, both, egg, horn, join, place, tint } from '../parts/shapes'
 import { skin, type SkinPaint } from '../parts/skin'
 import { beak, FRILL, frillEdge, H, head, HINGE, jaw, lowerBeak, onHead, SKULL } from './body'
@@ -40,8 +41,9 @@ const FRILL_MARKS = /* glsl */ `{
 /** Adds the skull with everything on it, and returns the material of the eyelids. `shade` is all that blocks light. */
 export function addHead(to: Object3D, paint: SkinPaint, shade: Field, full: boolean): Plain {
   const bounds = within([FRILL.at[0] - 0.85, SKULL[0] + 0.85 * H], [SKULL[1] - 0.65, FRILL.at[1] + 0.7], FRILL.wide + 0.1)
-  join(to, skin(full, paint, { mouth: ROOF, marks: FRILL_MARKS }), [sculpt(HEAD, bounds, full ? 0.031 : 0.078, shade)], full)
-  join(to, tinted(full, 0.34), [...horns(full), ...frillPoints(full), ...cheekPoints(full), beakShape(beak(), SKULL, full), ...nostrils(full)], full)
+  const skull = once(`triceratops head ${full}`, () => sculpt(HEAD, bounds, full ? 0.031 : 0.078, shade))
+  join(to, skin(full, paint, { mouth: ROOF, marks: FRILL_MARKS }), [skull], full)
+  join(to, tinted(full, 0.34), [...horns(full), ...frillPoints(full), ...cheekPoints(full), beakShape('upper', beak(), SKULL, full), ...nostrils(full)], full)
   return addEyes(to, EYE, full)
 }
 
@@ -51,8 +53,8 @@ export function addJaw(to: Object3D, paint: SkinPaint, full: boolean): Group {
   group.position.set(...HINGE)
   to.add(group)
   const bounds = within([-0.2 * H, 0.65 * H], [-0.25 * H, 0.2 * H], 0.2 * H)
-  join(group, skin(full, paint, { mouth: FLOOR, offset: HINGE }), [sculpt(jaw(), bounds, full ? 0.022 : 0.056)], full)
-  join(group, tinted(full, 0.35), [beakShape(lowerBeak(), [0, 0, 0], full), tongue(full)], full)
+  join(group, skin(full, paint, { mouth: FLOOR, offset: HINGE }), [once(`triceratops jaw ${full}`, () => sculpt(jaw(), bounds, full ? 0.022 : 0.056))], full)
+  join(group, tinted(full, 0.35), [beakShape('lower', lowerBeak(), [0, 0, 0], full), tongue(full)], full)
   return group
 }
 
@@ -80,9 +82,9 @@ const cheekPoints = (full: boolean): BufferGeometry[] =>
   )
 
 /** Beaks are sculpted like skin, but made of horn. `from` is the point that they are measured from. */
-function beakShape(field: Field, [x, y]: Point, full: boolean): BufferGeometry {
+function beakShape(name: string, field: Field, [x, y]: Point, full: boolean): BufferGeometry {
   const bounds = within([x + 0.35 * H, x + 0.95 * H], [y - 0.55 * H, y + 0.15 * H], 0.16 * H)
-  return tint(sculpt(field, bounds, full ? 0.018 : 0.04), BEAK)
+  return once(`triceratops ${name} beak ${full}`, () => tint(sculpt(field, bounds, full ? 0.018 : 0.04), BEAK))
 }
 
 const nostrils = (full: boolean): BufferGeometry[] =>

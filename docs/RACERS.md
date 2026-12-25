@@ -9,8 +9,9 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
    - `head.ts`, if there is a lot on the head.
    - One file named after the dino that puts it all together as a `Racer` (`src/racers/racer.ts`).
 2. Add it to the list in `src/racers/index.ts`. That is the only shared file it needs to touch.
-3. Run `npm test`. Every racer in the list is checked for size, triangle budget, and a power that can be seen.
-4. Look at it with `npm run dev`, at `/viewer.html#id`, in both the Computer and the Tablet version.
+3. Wrap everything that is sculpted in `once(...)`, so that a race with several of the same dino starts quickly.
+4. Run `npm test`. Every racer in the list is checked for size, triangle budget, and a power that can be seen.
+5. Look at it with `npm run dev`, at `/viewer.html#id`, in both the Computer and the Tablet version.
 
 ## Rules of the look
 
