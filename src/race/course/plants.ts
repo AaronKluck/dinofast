@@ -28,7 +28,7 @@ export function buildPlants(track: Track, full: boolean): Group {
   const random = dice(21)
   const add = (places: Planted[], parts: Part[]) => plant(group, track, places, parts)
   add(bushes(track, random), [{ shape: bush(random, full), material: matte(full, '#3f8f35') }])
-  add(beyond(track, random, full ? 230 : 110, 13, 55), tree(random, full))
+  add(beyond(track, random, full ? 230 : 110, 17, 55), tree(random, full))
   const leaves = matte(full, '#2f7d3a', null, DoubleSide)
   add(beyond(track, random, full ? 170 : 70, 11, 26), [{ shape: mergeGeometries(fern(2.4, random, full)), material: leaves }])
   add(beyond(track, random, 60, 11, 40), [{ shape: rock(1.6, random), material: matte(full, '#8d8578') }])

@@ -1,5 +1,6 @@
 import { drive, newCar, steerWell, type Car } from './driving'
-import { CHOMP, dash, isDashing, isDizzy, SPIN, type Power } from './powers'
+import { begin, dash, isDashing, isDizzy, isReady, SPIN, type Power } from './power'
+import { CHOMP } from './powers'
 import { planRival, type Rival } from './rival'
 import type { Track } from './track'
 
@@ -19,9 +20,11 @@ export interface Entrant {
   /** Seconds since it used its power, and since it was hit. */
   sincePower: number
   sinceSpin: number
-  /** Who this use of the power is after, and how many it has hit. */
+  /** Who this use of the power is after, and whether it has done all it can. */
   target?: Entrant
-  hits: number
+  spent: boolean
+  /** Where the tail swings: 0 is straight behind, and PI / 2 is to the right. */
+  towards: number
   /** Its place at the finish, once it gets there. */
   finished?: number
   /** Who drives it, if not the player. */
@@ -52,14 +55,9 @@ export class Field {
     return entrant.finished ?? 1 + this.entrants.filter((e) => e !== entrant && (e.finished || e.car.distance > entrant.car.distance)).length
   }
 
-  ready(entrant: Entrant): boolean {
-    return entrant.sincePower >= entrant.power.recharge && !isDizzy(entrant)
-  }
-
-  /** Lets a car use its power, if it is ready. */
+  /** Lets a car use its power, if it is ready and has a button. */
   usePower(entrant: Entrant): void {
-    if (!this.ready(entrant)) return
-    Object.assign(entrant, { sincePower: 0, target: undefined, hits: 0 })
+    if (isReady(entrant) && !entrant.power.automatic) begin(entrant)
   }
 
   /** Whether using the power now is likely to hit someone. */
@@ -79,7 +77,7 @@ export class Field {
 
   private enter(slot: number, pace: number, power: Power = CHOMP, rival?: Rival): Entrant {
     const [behind, side] = SLOTS[slot]
-    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, hits: 0 }
+    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, spent: true, towards: 0 }
   }
 
   private move(entrant: Entrant, playerSteer: number, dt: number): void {

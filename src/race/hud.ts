@@ -1,3 +1,8 @@
+import { pictureOf } from './picker'
+
+/** Seconds from the first light to green. */
+export const COUNTDOWN = 3
+
 const find = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
 
 /** The buttons and pictures on top of the race. There are no words, because the player is still learning to read. */
@@ -5,13 +10,27 @@ export const hud = {
   power: find('power'),
   again: find('again'),
   go: find('go'),
+  picker: find('picker'),
+  dinos: find('dinos'),
 
-  /** `lit` lamps are on, or all green with 'go'. Nothing shows with undefined. */
-  lights(lit: number | 'go' | undefined): void {
+  /** The button that goes back to the picker shows a few of the dinos. */
+  pictures(pictures: string[]): void {
+    this.dinos.append(...pictures.slice(0, 3).map(pictureOf))
+  },
+
+  /** Puts the power of this racer on the button. An automatic power has nothing to press, but still shows when it is ready. */
+  dino(id: string, automatic: boolean): void {
+    for (const icon of this.power.querySelectorAll('svg')) icon.toggleAttribute('hidden', icon.dataset.power !== id)
+    this.power.toggleAttribute('disabled', automatic)
+  },
+
+  /** Red lights come on one by one, and all turn green to go. They disappear a second later. */
+  lights(sinceGo: number): void {
     const lamps = find('lights')
-    lamps.hidden = lit === undefined
-    lamps.classList.toggle('green', lit === 'go')
-    ;[...lamps.children].forEach((lamp, i) => lamp.classList.toggle('on', lit === 'go' || i < (lit ?? 0)))
+    const go = sinceGo >= 0
+    lamps.hidden = sinceGo > 1
+    lamps.classList.toggle('green', go)
+    ;[...lamps.children].forEach((lamp, i) => lamp.classList.toggle('on', go || i <= sinceGo + COUNTDOWN))
   },
 
   /** One flag for each lap. */

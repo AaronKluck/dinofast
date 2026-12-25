@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { steerWell } from './driving'
 import { Field, type Entrant } from './field'
-import { CHARGE, CHOMP, isDizzy, SPIN, type Power } from './powers'
+import { isDizzy, SPIN, type Power } from './power'
+import { CHARGE, CHOMP, TAIL } from './powers'
 import { JUNGLE } from './track'
 
 const DT = 1 / 60
@@ -76,6 +77,78 @@ describe('the charge', () => {
     const [chomp, charge] = [use(CHOMP), use(CHARGE)]
     for (const { field } of [chomp, charge]) run(field, 3)
     expect(charge.player.car.distance).toBeGreaterThan(chomp.player.car.distance + 5)
+  })
+})
+
+describe('the tail', () => {
+  /** A Stegosaurus in front of the player, who catches up with it. */
+  function approach(power: Power, side = 0, press = false) {
+    const { field, player, rivals: [stego] } = use(power, [9, side])
+    Object.assign(stego, { power: TAIL, pace: 0.6 })
+    stego.car.speed = 13
+    if (!press) player.sincePower = 99
+    return { field, player, stego }
+  }
+
+  it('whacks whoever comes close from behind, without a button', () => {
+    const { field, player, stego } = approach(CHOMP)
+    run(field, 2)
+    expect(wasHit(player)).toBe(true)
+    expect(wasHit(stego)).toBe(false)
+    expect(Math.abs(stego.towards)).toBeLessThan(0.7)
+  })
+
+  it('swings to the side that someone is on', () => {
+    for (const side of [-3, 3]) {
+      const { field, player, stego } = approach(CHOMP, side)
+      run(field, 2)
+      expect(wasHit(player)).toBe(true)
+      expect(Math.sign(stego.towards)).toBe(-Math.sign(side))
+    }
+  })
+
+  it('cancels out with a chomp or a charge, so nobody spins', () => {
+    for (const power of [CHOMP, CHARGE]) {
+      const { field, player, stego } = approach(power, 0, true)
+      run(field, 1.4)
+      expect(stego.sincePower).toBeLessThan(1.4)
+      expect([wasHit(player), wasHit(stego)]).toEqual([false, false])
+    }
+  })
+
+  it('does not help while it recharges', () => {
+    const { field, player, stego } = approach(CHOMP, 0, true)
+    stego.sincePower = 2
+    run(field, 0.7)
+    expect([wasHit(player), wasHit(stego)]).toEqual([false, true])
+  })
+
+  it('turns away another tail from beside it, so nobody spins', () => {
+    for (const side of [-3.3, 3.3]) {
+      const { field, player, stego } = approach(TAIL, side)
+      run(field, 2)
+      expect(stego.sincePower).toBeLessThan(2)
+      expect(player.sincePower).toBeLessThan(2)
+      expect([wasHit(player), wasHit(stego)]).toEqual([false, false])
+    }
+  })
+
+  it('does not turn away another tail from behind it, or while it recharges', () => {
+    for (const [side, sincePower] of [[0, 99], [3.3, 2]]) {
+      const { field, player } = approach(TAIL, side)
+      player.sincePower = sincePower
+      run(field, 2)
+      expect(wasHit(player)).toBe(true)
+    }
+  })
+
+  it('leaves alone cars that it overtakes', () => {
+    const { field, rivals: [slow], player } = use(TAIL, [6, 3])
+    slow.pace = 0.5
+    slow.car.speed = 11
+    run(field, 2)
+    expect(slow.car.distance).toBeLessThan(player.car.distance)
+    expect(wasHit(slow)).toBe(false)
   })
 })
 

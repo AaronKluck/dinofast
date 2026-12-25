@@ -1,10 +1,10 @@
 import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Vector3, type Object3D } from 'three'
 import type { RacerInfo } from '../racers'
-import type { Colors, Racer } from '../racers/racer'
+import type { Racer } from '../racers/racer'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
-import { SPIN } from './powers'
+import { SPIN } from './power'
 import type { Track } from './track'
 
 /** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
@@ -17,20 +17,16 @@ export class Actor {
   private readonly stars = ringOfStars()
   private readonly racer: Racer
 
-  constructor(to: Object3D, info: RacerInfo, colors: Colors, full: boolean) {
+  constructor(to: Object3D, info: RacerInfo, full: boolean) {
     this.racer = info.build(full)
-    this.racer.setColors(colors)
+    this.racer.setColors(info.colors)
     this.rider.add(this.racer.group, this.stars)
     this.rider.rotation.order = 'YXZ'
     if (!full) this.rider.add(softShadow(this.racer.axles))
     to.add(this.rider)
   }
 
-  get position(): Vector3 {
-    return this.rider.position
-  }
-
-  update({ car, sincePower, sinceSpin }: Entrant, track: Track, time: number): void {
+  update({ car, sincePower, sinceSpin, towards }: Entrant, track: Track, time: number): void {
     const { x, z, angle } = track.beside(car.distance, car.side)
     const fast = car.speed / RULES.topSpeed
     const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
@@ -42,7 +38,11 @@ export class Actor {
     this.stars.visible = sinceSpin < SPIN.lasts + 0.6
     this.stars.rotation.y = time * 7
     this.racer.roll(car.distance)
-    this.racer.live(time, sincePower)
+    this.racer.live(time, sincePower, towards)
+  }
+
+  hide(): void {
+    this.rider.visible = false
   }
 
   /** Leaves out cars that the camera cannot see. */
