@@ -45,9 +45,11 @@ vec3 skin(vec3 p, vec3 n) {
 `
 
 /** `mouth` is a test for places that are inside the mouth. The light version paints its gaps between scales darker, as it has no real bumps. */
-export const skinColor = (mouth: string, full: boolean): string => /* glsl */ `{
+export const skinColor = ({ mouth, marks = '' }: { mouth: string; marks?: string }, full: boolean): string => /* glsl */ `{
   vec3 p = vSpot, n = normalize(vOut);
-  vec3 c = skin(p, n) * mix(${full ? '0.8' : '0.55'}, 1.0, scale(p, n));
+  vec3 c = skin(p, n);
+  ${marks}
+  c *= mix(${full ? '0.8' : '0.55'}, 1.0, scale(p, n));
   if (${mouth}) c = vec3(0.42, 0.06, 0.07);
   diffuseColor.rgb = c * mix(${full ? '0.35' : '0.3'}, 1.0, vShade);
 }`

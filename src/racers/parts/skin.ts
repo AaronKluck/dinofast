@@ -20,6 +20,8 @@ export interface SkinPart {
   mouth: string
   /** Where the part's own zero point is on the dino, so that stripes match up. */
   offset?: Point
+  /** Shader code that repaints some places: it may change the color `c`, and knows `p` and `n`. */
+  marks?: string
 }
 
 /** Scaly, striped skin for a sculpted shape. */
@@ -31,9 +33,9 @@ export function skin(full: boolean, paint: SkinPaint, part: SkinPart): Material 
       uOffset: { value: new Vector3(...(part.offset ?? [0, 0, 0])) },
     })
     editVertices(shader)
-    editPixels(shader, skinColor(part.mouth, full), full)
+    editPixels(shader, skinColor(part, full), full)
   }
-  material.customProgramCacheKey = () => `skin ${full} ${part.mouth}`
+  material.customProgramCacheKey = () => `skin ${full} ${part.mouth} ${part.marks}`
   return material
 }
 

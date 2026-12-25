@@ -1,16 +1,13 @@
 import type { Vector3 } from 'three'
 import type { Point } from '../../sculpt/fields'
-import { middleJoint, pitched, toVector, type BoneSpec, type Joints } from '../parts/rig'
-import { both } from '../parts/shapes'
+import { carried, middleJoint, pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
 import { pulse } from '../racer'
 import { ANKLE, ELBOW, FINGERS, H, HAND, HIP, KNEE, SHOULDER, SKULL, SOLE, TAIL_TIP, TOES } from './body'
 
-type Side = 'left' | 'right'
 type Middle = 'hips' | 'chest' | 'skull' | 'nose' | 'tail' | 'tailTip'
 type Paired = 'hip' | 'knee' | 'ankle' | 'sole' | 'toe' | 'shoulder' | 'elbow' | 'hand' | 'finger'
 export type Joint = Middle | `${Side}-${Paired}`
 
-const SIDES: Side[] = ['left', 'right']
 const MIDDLE: Record<Middle, Point> = {
   hips: [-0.5, 2.15, 0],
   chest: [0.3, 1.78, 0],
@@ -24,10 +21,7 @@ const PAIRED: Record<Paired, Point> = {
   shoulder: SHOULDER, elbow: ELBOW, hand: HAND, finger: FINGERS[0][1],
 }
 
-export const REST = Object.fromEntries([
-  ...Object.entries(MIDDLE).map(([name, at]) => [name, toVector(at)]),
-  ...Object.entries(PAIRED).flatMap(([name, at]) => both(at).map((p, i) => [`${SIDES[i]}-${name}`, toVector(p)])),
-]) as Joints<Joint>
+export const REST: Joints<Joint> = restingAt(MIDDLE, PAIRED)
 
 export const BONES: BoneSpec<Joint>[] = [
   ['hips', 'chest', 0.42], ['chest', 'skull', 0.36], ['skull', 'nose', 0.4], ['hips', 'tail', 0.36], ['tail', 'tailTip', 0.2],
@@ -67,20 +61,12 @@ function swingTail(joints: Joints<Joint>, back: number, lunge: number, sway: num
 /** Hands and toes stay where they are, so the heels lift, and knees and elbows bend to fit. */
 function plantLimbs(joints: Joints<Joint>, side: Side, lunge: number): void {
   const rest = (name: Paired): Vector3 => REST[`${side}-${name}`]
-  const hip = carried(joints, rest('hip'), 'hips', 'chest')
-  const shoulder = carried(joints, rest('shoulder'), 'hips', 'chest')
+  const hip = carried(REST, joints, rest('hip'), 'hips', 'chest')
+  const shoulder = carried(REST, joints, rest('shoulder'), 'hips', 'chest')
   const ankle = pitched(rest('ankle').clone().sub(rest('sole')), -lunge).add(rest('sole'))
   joints[`${side}-hip`] = hip
   joints[`${side}-ankle`] = ankle
   joints[`${side}-knee`] = middleJoint(hip, ankle, [rest('hip'), rest('knee'), rest('ankle')])
   joints[`${side}-shoulder`] = shoulder
   joints[`${side}-elbow`] = middleJoint(shoulder, rest('hand'), [rest('shoulder'), rest('elbow'), rest('hand')])
-}
-
-/** Where a point goes that is fixed to the bone between two joints. */
-function carried(joints: Joints<Joint>, point: Vector3, from: Joint, to: Joint): Vector3 {
-  const before = REST[to].clone().sub(REST[from])
-  const after = joints[to].clone().sub(joints[from])
-  const angle = Math.atan2(after.y, after.x) - Math.atan2(before.y, before.x)
-  return pitched(point.clone().sub(REST[from]), angle).add(joints[from])
 }

@@ -7,6 +7,9 @@ export interface Bounds {
   z: number
 }
 
+/** Bounds from the lowest to the highest x and y. */
+export const within = (x: [number, number], y: [number, number], z: number): Bounds => ({ x, y, z })
+
 /** A field measured at evenly spaced points. The field must be the same on the left and the right. */
 export class Grid {
   readonly nx: number

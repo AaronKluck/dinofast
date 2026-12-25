@@ -12,6 +12,7 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { limb, type Field, type Point } from '../../sculpt/fields'
+import { both } from './shapes'
 
 export type Joints<Name extends string> = Record<Name, Vector3>
 
@@ -98,6 +99,24 @@ export const toVector = (p: Point): Vector3 => new Vector3(...p)
 
 /** `v` turned up (or down, if negative) around the sideways axis. */
 export const pitched = (v: Vector3, angle: number): Vector3 => v.clone().applyAxisAngle(new Vector3(0, 0, 1), angle)
+
+export const SIDES = ['left', 'right'] as const
+export type Side = (typeof SIDES)[number]
+
+/** All joints when standing still: the ones in the middle, and a left and a right one for each in `paired`, such as `left-knee`. */
+export const restingAt = <Middle extends string, Paired extends string>(middle: Record<Middle, Point>, paired: Record<Paired, Point>) =>
+  Object.fromEntries([
+    ...Object.entries<Point>(middle).map(([name, at]) => [name, toVector(at)]),
+    ...Object.entries<Point>(paired).flatMap(([name, at]) => both(at).map((p, i) => [`${SIDES[i]}-${name}`, toVector(p)])),
+  ]) as Joints<Middle | `${Side}-${Paired}`>
+
+/** Where a point goes that is fixed to the bone between two joints, if the bone only turns up and down. */
+export function carried<Name extends string>(rest: Joints<Name>, joints: Joints<Name>, point: Vector3, from: Name, to: Name): Vector3 {
+  const before = rest[to].clone().sub(rest[from])
+  const after = joints[to].clone().sub(joints[from])
+  const angle = Math.atan2(after.y, after.x) - Math.atan2(before.y, before.x)
+  return pitched(point.clone().sub(rest[from]), angle).add(joints[from])
+}
 
 /** Where the elbow or knee goes when the ends of a limb are at `a` and `b`. `rest` has the limb's three joints when standing still. */
 export function middleJoint(a: Vector3, b: Vector3, rest: [Vector3, Vector3, Vector3]): Vector3 {

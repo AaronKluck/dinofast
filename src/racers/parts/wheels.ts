@@ -6,21 +6,20 @@ import { egg, join, lathe } from './shapes'
 /** Turns wheels to match a distance driven. */
 export type Roll = (distance: number) => void
 
-/** Adds an off-road wheel on each side. */
+/** Adds an off-road wheel on each side. Both turn as one, which halves the number of meshes. */
 export function addWheels(to: Object3D, axle: Axle, use: CarMaterials, full: boolean): Roll {
-  const spins = [-1, 1].map((side) => {
-    const wheel = new Group()
-    wheel.position.set(axle.x, axle.r, axle.z * side)
-    wheel.rotation.y = side < 0 ? Math.PI : 0
-    const spin = new Group()
-    join(spin, use.rubber, tire(axle, full), full)
-    join(spin, use.paint, [hub(axle, full)], full)
-    join(spin, use.chrome, bolts(axle, full), full)
-    to.add(wheel.add(spin))
-    return spin
-  })
-  return (distance) => spins.forEach((spin, i) => (spin.rotation.z = (i ? -distance : distance) / axle.r))
+  const spin = new Group()
+  spin.position.set(axle.x, axle.r, 0)
+  join(spin, use.rubber, onBothSides(tire(axle, full), axle), full)
+  join(spin, use.paint, onBothSides([hub(axle, full)], axle), full)
+  join(spin, use.chrome, onBothSides(bolts(axle, full), axle), full)
+  to.add(spin)
+  return (distance) => void (spin.rotation.z = -distance / axle.r)
 }
+
+/** Wheel parts for the right side, and the same turned around for the left. */
+const onBothSides = (parts: BufferGeometry[], { z }: Axle): BufferGeometry[] =>
+  parts.flatMap((part) => [part.clone().rotateY(Math.PI).translate(0, 0, -z), part.translate(0, 0, z)])
 
 const rimOf = (axle: Axle) => axle.r * 0.52
 

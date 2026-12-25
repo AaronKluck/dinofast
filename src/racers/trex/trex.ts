@@ -1,5 +1,6 @@
 import { Group, type Material, type Object3D } from 'three'
 import { either } from '../../sculpt/fields'
+import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { claws, spines, teeth } from '../parts/bones'
 import { addEyes } from '../parts/eyes'
@@ -51,7 +52,7 @@ const bite = (time: number, since: number): number =>
   0.75 * pulse([0.05, 0.35], [0.54, 0.61], since) - 0.42 * pulse([0.54, 0.61], [1.0, 1.5], since) + Math.sin(time * 2.1) * 0.03
 
 function addBody(rig: Rig<Joint>, hide: Material, scutes: Material, full: boolean): void {
-  const bounds = { x: [TAIL_TIP - 0.13, SKULL[0] + 1.05 * H] as [number, number], y: [PLATE.y - 0.1, 2.75] as [number, number], z: 0.8 }
+  const bounds = within([TAIL_TIP - 0.13, SKULL[0] + 1.05 * H], [PLATE.y - 0.1, 2.75], 0.8)
   rig.addSoft(hide, [sculpt(SHAPE, bounds, full ? 0.028 : 0.06, either(SHAPE, carField))], full)
   rig.addSoft(scutes, spines(SHAPE, SKULL[0] - 0.3 * H, TAIL_TIP + 0.27, 26, 0.115, full), full)
 }
@@ -78,7 +79,7 @@ function addJaw(to: Object3D, paint: SkinPaint, full: boolean): Group {
   const group = new Group()
   group.position.set(...HINGE)
   to.add(group)
-  const bounds = { x: [-0.3 * H, 0.95 * H] as [number, number], y: [-0.3 * H, 0.25 * H] as [number, number], z: 0.3 * H }
+  const bounds = within([-0.3 * H, 0.95 * H], [-0.3 * H, 0.25 * H], 0.3 * H)
   join(group, skin(full, paint, { mouth: FLOOR, offset: HINGE }), [sculpt(jaw(), bounds, full ? 0.022 : 0.048)], full)
   join(group, plain(full, '#d8485a', 0.35), [place(egg([0.32 * H, 0.035 * H, 0.085 * H], full), [0.42 * H, 0.02 * H, 0], [0, 0, 0.04])], full)
   const lower = teeth({ count: 8, size: 0.088 * H, y: 0.005 * H, from: 0.18 * H, to: 0.79 * H, wide: 0.098 * H, down: false }, full)

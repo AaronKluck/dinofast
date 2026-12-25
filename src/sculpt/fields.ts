@@ -33,6 +33,25 @@ export function box(at: Point, half: Point, round: number): Field {
   }
 }
 
+/** A round plate that stands across x, such as a frill. It is `tall` and `wide` from the middle to the edge. */
+export function disc(at: Point, thick: number, tall: number, wide: number): Field {
+  const least = Math.min(tall, wide)
+  return (x, y, z) => {
+    const rim = (Math.hypot((y - at[1]) / tall, (z - at[2]) / wide) - 1) * least + thick
+    const face = Math.abs(x - at[0])
+    return Math.hypot(Math.max(rim, 0), face) - thick
+  }
+}
+
+/** Turns a shape up (or down, if negative) around the sideways axis through `at`. */
+export function turned(angle: number, at: Point, field: Field): Field {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)]
+  return (x, y, z) => {
+    const [dx, dy] = [x - at[0], y - at[1]]
+    return field(at[0] + dx * cos + dy * sin, at[1] - dx * sin + dy * cos, z)
+  }
+}
+
 /** Joins shapes, melting them into each other over a distance of about `soft`. */
 export function melt(soft: number, ...fields: Field[]): Field {
   return (x, y, z) => {
