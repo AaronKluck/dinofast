@@ -10,6 +10,8 @@ export interface Racer {
   setReady(ready: boolean): void
   /** Turns the wheels to match a distance driven. */
   roll(distance: number): void
+  /** How far it is above the ground at a moment of its power, for racers that can fly. `live` puts it there. */
+  height?(sincePower: number): number
   /**
    * Moves everything that moves by itself: breathing, tail, and the special power's animation.
    * `sincePower` is seconds since the power was used, and very large if it was not. Never moves `group` itself.

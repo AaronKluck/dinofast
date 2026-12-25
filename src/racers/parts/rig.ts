@@ -62,12 +62,13 @@ export class Rig<Name extends string> {
     mesh.bind(this.skeleton, new Matrix4())
   }
 
-  /** Works out which four bones move each point, and how much. */
-  attach(shape: BufferGeometry): BufferGeometry {
+  /** Works out which four bones move each point, and how much. Only bones that `may` move it are used. */
+  attach(shape: BufferGeometry, may: (from: Name, to: Name) => boolean = () => true): BufferGeometry {
+    const bones = this.bones.map((bone, n) => ({ ...bone, n })).filter((bone) => may(bone.from, bone.to))
     const p = shape.getAttribute('position')
     const [index, weight] = [new Uint16Array(p.count * 4), new Float32Array(p.count * 4)]
     for (let i = 0; i < p.count; i++) {
-      const pulls = this.bones.map((b, n) => ({ n, pull: b.pull(p.getX(i), p.getY(i), p.getZ(i)) }))
+      const pulls = bones.map((b) => ({ n: b.n, pull: b.pull(p.getX(i), p.getY(i), p.getZ(i)) }))
       const best = pulls.sort((a, b) => b.pull - a.pull).slice(0, 4)
       const total = best.reduce((sum, b) => sum + b.pull, 0)
       best.forEach((b, n) => ([index[i * 4 + n], weight[i * 4 + n]] = [b.n, b.pull / total]))

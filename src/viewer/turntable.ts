@@ -32,15 +32,16 @@ export class Turntable {
     Object.assign(this, { yaw, pitch, zoom })
   }
 
-  /** Fits the racer into `picture`, a part of the page. Zoomed in, it may reach further out. */
-  update(time: number, picture: DOMRect, page: DOMRect): void {
+  /** Fits the racer into `picture`, a part of the page, `height` above the ground. Zoomed in, it may reach further out. */
+  update(time: number, height: number, picture: DOMRect, page: DOMRect): void {
     if (!this.touched) this.yaw = -0.62 + Math.sin(time * 0.35) * 0.55
     const { camera, yaw, pitch } = this
     camera.aspect = picture.width / picture.height
     const fit = Math.tan((camera.fov * Math.PI) / 360)
-    const far = Math.max(FIT.wide / (fit * camera.aspect), FIT.tall / fit) / this.zoom
-    camera.position.set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.sin(yaw) * Math.cos(pitch)).multiplyScalar(far).add(TARGET)
-    camera.lookAt(TARGET)
+    const far = Math.max(FIT.wide / (fit * camera.aspect), FIT.tall / fit) / this.zoom + height * 1.3
+    const target = TARGET.clone().setY(TARGET.y + height * 0.6)
+    camera.position.set(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.sin(yaw) * Math.cos(pitch)).multiplyScalar(far).add(target)
+    camera.lookAt(target)
     camera.setViewOffset(picture.width, picture.height, page.left - picture.left, page.top - picture.top, page.width, page.height)
   }
 

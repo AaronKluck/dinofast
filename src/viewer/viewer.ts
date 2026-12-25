@@ -55,7 +55,7 @@ function step(dt: number): void {
   showing.racer.setReady(now - powerAt > RECHARGE)
   showing.racer.live(calm ? 0 : now, now - powerAt, TARGETS[presses % TARGETS.length])
   resize()
-  turntable.update(now, picture.getBoundingClientRect(), canvas.getBoundingClientRect())
+  turntable.update(now, showing.racer.height?.(now - powerAt) ?? 0, picture.getBoundingClientRect(), canvas.getBoundingClientRect())
   renderer.render(showing.scene, turntable.camera)
   const { triangles, calls } = renderer.info.render
   cost.textContent = `${triangles.toLocaleString()} triangles, ${calls} draw calls`
