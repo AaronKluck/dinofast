@@ -1,6 +1,6 @@
-import type { Vector3 } from 'three'
 import type { Point } from '../../sculpt/fields'
-import { carried, middleJoint, pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
+import { pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
+import { plantLimbs } from '../parts/twoLegs'
 import { pulse } from '../racer'
 import { ANKLE, ELBOW, FINGERS, H, HAND, HIP, KNEE, SHOULDER, SKULL, SOLE, TAIL_TIP, TOES } from './body'
 
@@ -38,7 +38,7 @@ export function pose(time: number, since: number): Joints<Joint> {
   const joints = { ...REST }
   bendSpine(joints, back, lunge, Math.sin(time * 2.1) * 0.012)
   swingTail(joints, back, lunge, Math.sin(time * 1.5) * 0.12)
-  for (const side of SIDES) plantLimbs(joints, side, lunge)
+  plantLimbs(REST, joints, lunge)
   return joints
 }
 
@@ -56,17 +56,4 @@ function swingTail(joints: Joints<Joint>, back: number, lunge: number, sway: num
   const lift = 0.15 * back - 0.3 * lunge
   joints.tail = pitched(REST.tail.clone().sub(REST.hips), lift).add(joints.hips).add(toVector([0, 0, sway * 0.4]))
   joints.tailTip = pitched(REST.tailTip.clone().sub(REST.tail), lift * 1.6).add(joints.tail).add(toVector([0, 0, sway * 1.4]))
-}
-
-/** Hands and toes stay where they are, so the heels lift, and knees and elbows bend to fit. */
-function plantLimbs(joints: Joints<Joint>, side: Side, lunge: number): void {
-  const rest = (name: Paired): Vector3 => REST[`${side}-${name}`]
-  const hip = carried(REST, joints, rest('hip'), 'hips', 'chest')
-  const shoulder = carried(REST, joints, rest('shoulder'), 'hips', 'chest')
-  const ankle = pitched(rest('ankle').clone().sub(rest('sole')), -lunge).add(rest('sole'))
-  joints[`${side}-hip`] = hip
-  joints[`${side}-ankle`] = ankle
-  joints[`${side}-knee`] = middleJoint(hip, ankle, [rest('hip'), rest('knee'), rest('ankle')])
-  joints[`${side}-shoulder`] = shoulder
-  joints[`${side}-elbow`] = middleJoint(shoulder, rest('hand'), [rest('shoulder'), rest('elbow'), rest('hand')])
 }

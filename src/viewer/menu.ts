@@ -7,13 +7,8 @@ export interface Choice {
   colors: Colors
 }
 
-/** Every racer can be tried in every racer's colors, plus a few more. */
-const PAINTS: [string, Colors][] = [
-  ...RACERS.map((r): [string, Colors] => [r.name, r.colors]),
-  ['Red', { main: '#c93a20', dark: '#6e1720', belly: '#f7cf8a', car: '#f0a81a' }],
-  ['Blue', { main: '#1f78c8', dark: '#123f86', belly: '#cfeaf0', car: '#f28a13' }],
-  ['Brown', { main: '#a8743c', dark: '#523019', belly: '#efd9a8', car: '#1f8f9c' }],
-]
+/** Every racer can be tried in every racer's colors. */
+const PAINTS = RACERS.map((r): [string, Colors] => [r.name, r.colors])
 const swatches = document.querySelector<HTMLElement>('#swatches')!
 const names = document.querySelector<HTMLElement>('#names')!
 
