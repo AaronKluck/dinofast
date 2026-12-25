@@ -13,6 +13,21 @@ export function paintTexture(size: number, paint: (c: CanvasRenderingContext2D) 
   return texture
 }
 
+/** Paints a picture of any size with see-through parts. `detail` makes it smaller, for tablets. */
+export function paintPicture(wide: number, high: number, detail: number, paint: (c: CanvasRenderingContext2D) => void): CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = wide * detail
+  canvas.height = high * detail
+  const c = canvas.getContext('2d')!
+  c.scale(detail, detail)
+  paint(c)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.wrapS = RepeatWrapping
+  texture.anisotropy = 4
+  return texture
+}
+
 /** The same picture, repeated a number of times each way. */
 export function stretched(texture: CanvasTexture, across: number, down: number): CanvasTexture {
   const copy = texture.clone()

@@ -11,7 +11,7 @@ export class Daylight {
     renderer.shadowMap.enabled = full
     renderer.shadowMap.type = PCFShadowMap
     renderer.toneMapping = NeutralToneMapping
-    scene.fog = new Fog(HAZE, 60, 260)
+    scene.fog = new Fog(HAZE, 45, 230)
     this.sun = addLight(scene, renderer, full, 11)
     this.offset = this.sun.position.clone()
   }

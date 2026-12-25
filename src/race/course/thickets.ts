@@ -1,0 +1,52 @@
+import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type Object3D } from 'three'
+import { dice } from '../../world/random'
+import type { Track } from '../track'
+import { paintBroadLeaves, paintCrown, paintPalm, paintTrunk, paintVine, type Greens } from './foliage'
+import { copies, type Planted } from './planting'
+import { paintPicture } from './textures'
+
+const [WIDE, HIGH] = [1024, 640]
+/** Two rows of painted cards along the road. The far one fills the gaps in the near one. */
+const ROWS = [{ away: 29, every: 13, size: 1 }, { away: 44, every: 17, size: 1.45 }]
+const GREENS: Greens = ['#174a2c', '#2b7536', '#58a23f']
+const SUNNY: Greens = ['#22622f', '#3d8c3a', '#7dbb48']
+
+/** Painted walls of trees and leaves that hide how flat the land is. One flat card is much cheaper than real trees. */
+export function buildThickets(track: Track, full: boolean): Object3D {
+  const map = paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintThicket)
+  const card = new PlaneGeometry(24, 15).translate(0, 7, 0)
+  return copies({ shape: card, material: new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }) }, places(track))
+}
+
+function places(track: Track): Planted[] {
+  const random = dice(63)
+  return ROWS.flatMap((row) => [-1, 1].flatMap((side) => placeRow(track, row, side, random)))
+}
+
+function placeRow(track: Track, { away, every, size }: (typeof ROWS)[number], side: number, random: () => number): Planted[] {
+  const row = Array.from({ length: Math.floor(track.length / every) }, (_, i) => {
+    const distance = i * every + random() * 4
+    const { x, z, angle } = track.beside(distance, (away + random() * 5) * side)
+    // Turned around, the same picture looks like another one.
+    const turn = angle + (random() - 0.5) * 0.5 + (random() < 0.5 ? Math.PI : 0)
+    return { distance, x, z, turn, size: size * (0.85 + random() * 0.3) }
+  })
+  return row.filter(({ x, z }) => track.distanceTo(x, z) > away - 5)
+}
+
+function paintThicket(c: CanvasRenderingContext2D): void {
+  const random = dice(5)
+  const spread = (count: number, paint: (x: number, seed: number) => void) => {
+    for (let i = 0; i < count; i++) paint(110 + ((i + random() * 0.7) / count) * (WIDE - 220), random() * 1e6)
+  }
+  spread(3, (x, seed) => paintPalm(c, x, HIGH, 400 + random() * 90, '#5b4a34', GREENS, seed))
+  spread(5, (x, seed) => {
+    const top = 130 + random() * 130
+    paintTrunk(c, x, top, HIGH, 20, '#4b3d2c', '#7a6243')
+    paintCrown(c, x, top, 105 + random() * 25, GREENS, seed)
+    paintVine(c, x + 50, top + 30, 150 + random() * 110, '#3d8c3a', seed)
+    paintVine(c, x - 65, top + 20, 110 + random() * 100, '#2b7536', seed + 1)
+  })
+  spread(9, (x, seed) => paintCrown(c, x, HIGH - 95 - random() * 60, 85, GREENS, seed))
+  spread(9, (x, seed) => paintBroadLeaves(c, x, HIGH, 150 + random() * 90, SUNNY, seed))
+}
