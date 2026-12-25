@@ -3,6 +3,7 @@ import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { hooves } from '../parts/feet'
 import { addFire } from '../parts/fire'
+import { Glow } from '../parts/glow'
 import { plain } from '../parts/materials'
 import { once } from '../parts/once'
 import { Rig } from '../parts/rig'
@@ -25,9 +26,10 @@ export function buildTriceratops(full: boolean): Racer {
   const paint = new SkinPaint()
   addBody(rig, paint, full)
   join(car.seat, plain(full, HOOF, 0.4), [...hooves(TOES, SOLE, 0.058, full), ...hooves(FINGERS, PALM, 0.055, full)], full)
-  const lids = addHead(skull, paint, EVERYTHING, full)
+  const { lids, bone } = addHead(skull, paint, EVERYTHING, full)
   const jaw = addJaw(skull, paint, full)
   const burn = addFire(car.group, NOZZLE, full)
+  const glow = new Glow([car.rubber], [bone])
   return {
     group: car.group,
     axles: [REAR, FRONT],
@@ -36,8 +38,10 @@ export function buildTriceratops(full: boolean): Racer {
       lids.color.set(colors.dark)
       car.paint.color.set(colors.car)
     },
+    setReady: (ready) => glow.setReady(ready),
     roll: car.roll,
     live(time, since) {
+      glow.live(time)
       const now = charge(since)
       rig.pose(pose(time, now))
       jaw.rotation.z = Math.sin(time * 1.9) * 0.02 - gape(now)

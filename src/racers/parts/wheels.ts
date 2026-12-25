@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, type BufferGeometry, type Object3D } from 'three'
+import { BoxGeometry, BufferAttribute, CylinderGeometry, Group, MathUtils, type BufferGeometry, type Object3D } from 'three'
 import type { Axle } from '../racer'
 import type { CarMaterials } from './materials'
 import { egg, join, lathe } from './shapes'
@@ -30,7 +30,16 @@ function tire(axle: Axle, full: boolean): BufferGeometry[] {
   const soft = w * 0.34
   const shoulders = [-1, 1].flatMap((end) => shoulder(r * 0.945 - soft, w / 2 - soft, soft, end, full ? 7 : 3))
   const outline = [[rim, -w * 0.36], [rim, -w / 2 + soft * 0.4], ...shoulders, [rim, w / 2 - soft * 0.4], [rim, w * 0.36]]
-  return [turned(outline, full), ...knobs(axle)]
+  // The light comes from between the knobs, and fades towards the rim.
+  const ring = lit(turned(outline, full), (out) => MathUtils.smoothstep(out, rim, r * 0.9))
+  return [ring, ...knobs(axle).map((knob) => lit(knob, () => 0))]
+}
+
+/** Says how much a part of the tire glows when the power is ready, at each distance from the axle. */
+function lit(part: BufferGeometry, amount: (out: number) => number): BufferGeometry {
+  const p = part.getAttribute('position')
+  const amounts = Array.from({ length: p.count }, (_, i) => amount(Math.hypot(p.getX(i), p.getY(i))))
+  return part.setAttribute('lit', new BufferAttribute(new Float32Array(amounts), 1))
 }
 
 /** A quarter circle from the side of the tire to the part that touches the road, or back. */
