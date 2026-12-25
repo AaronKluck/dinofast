@@ -21,8 +21,9 @@ export class ChaseCamera {
     const around = angle - 0.65 + Math.sin(time * 0.4) * 0.35
     const back = (7.5 + height * 1.1) * Math.max(1, 1 / aspect)
     this.camera.position.set(x + Math.cos(around) * back, 2.6 + height * 0.3, z - Math.sin(around) * back)
-    // Looking a little low leaves room for the button below the dino.
-    this.camera.lookAt(x, 0.75 + height * 0.85, z)
+    // Looking a little low leaves room for the buttons below the dino. They take two rows on upright screens.
+    const low = Math.max(0, 1 / aspect - 1) * 0.9
+    this.camera.lookAt(x, 0.75 - low + height * 0.85, z)
     this.lens(aspect, 45)
   }
 

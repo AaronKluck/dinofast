@@ -4,8 +4,7 @@ import { paces } from './difficulty'
 import { steerWell } from './driving'
 import { Field, LAPS } from './field'
 import { SPIN, type Power } from './power'
-import { CHARGE, CHOMP, GLIDE } from './powers'
-import { TAIL } from './tail'
+import { CHOMP, POWERS } from './powers'
 import { passing } from './rival'
 import { JUNGLE } from './track'
 
@@ -14,7 +13,7 @@ type Player = (field: Field, time: number) => number
 
 /** The place of a pretend player at the finish. */
 function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP): number {
-  const field = new Field(JUNGLE, paces(losses), seed, [CHARGE, TAIL, GLIDE, CHOMP, power])
+  const field = new Field(JUNGLE, paces(losses), seed, powersFor(power, seed))
   for (let time = 0; !field.player.finished && time < 400; time += DT) field.tick(play(field, time), DT)
   return field.player.finished!
 }
@@ -23,6 +22,13 @@ function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP): number 
 const good: Player = (field) => {
   if (field.tempting(field.player)) field.usePower(field.player)
   return steerWell(field.player.car, JUNGLE, passing(field.player, field))
+}
+
+/** Everyone in a race has another power, as in the game. The seed decides who stays at home. */
+function powersFor(player: Power, seed: number): Power[] {
+  const others = Object.values(POWERS).filter((power) => power !== player)
+  others.splice(seed % others.length, 1)
+  return [...others, player]
 }
 
 /** Follows the road, but reacts late and only corrects when well off the middle. */

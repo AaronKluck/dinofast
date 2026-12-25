@@ -1,3 +1,4 @@
+import type { Car } from './driving'
 import type { Entrant } from './field'
 import { during, isUntouchable, SPIN } from './power'
 
@@ -6,6 +7,10 @@ export interface Reach {
   ahead: [from: number, to: number]
   aside: number
 }
+
+/** How fast a car can swerve towards one that it is after, and how far any power can turn a car. */
+const HOMING = 9
+const SHARPEST = 0.45
 
 const canBeHit = (entrant: Entrant) => entrant.sinceSpin >= SPIN.safe && !isUntouchable(entrant)
 
@@ -26,4 +31,17 @@ export function hit(other: Entrant): void {
   other.car.speed *= SPIN.speed
   // Whatever it was doing is over.
   other.spent = true
+}
+
+const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value))
+
+/** Points a car at another one, to get into its lane. */
+export function swerve({ car }: Entrant, target: Entrant): void {
+  slide(car, clamp((target.car.side - car.side) * 7, HOMING))
+}
+
+/** Turns a car so that it moves to the right at this speed, or as near to it as it can. */
+export function slide(car: Car, sideways: number): void {
+  const turn = Math.asin(clamp(sideways / Math.max(car.speed, 1), 1))
+  car.heading = -clamp(turn, SHARPEST)
 }

@@ -3,7 +3,11 @@ import { steerWell } from './driving'
 import { Field, type Entrant } from './field'
 import { isDizzy, SPIN, type Power } from './power'
 import { RACERS } from '../racers'
+import { ON_HEAD, POUNCE } from './pounce'
+import { LANDS } from '../racers/spinosaurus/water'
+import { ON_HEAD as SPRING_ON_HEAD } from '../racers/velociraptor/jump'
 import { CHARGE, CHOMP, GLIDE } from './powers'
+import { PUDDLE, SPLASH } from './splash'
 import { TAIL } from './tail'
 import { JUNGLE } from './track'
 
@@ -194,6 +198,78 @@ describe('the glide', () => {
     expect(racer.height!(GLIDE.aloft![0] - 0.4)).toBeLessThan(0.5)
     expect(racer.height!(GLIDE.aloft![1] + 0.4)).toBeLessThan(0.5)
   })
+})
+
+describe('the pounce', () => {
+  it('bounces off the head of the racer ahead and lands in front, without hurting anyone', () => {
+    for (const [gap, side] of [[1.5, 0], [6, 3], [9, -4], [9, 4]] as Place[]) {
+      const { field, rivals: [prey], player } = use(POUNCE, [gap, side])
+      run(field, 0.78)
+      for (let t = 0.78; t < 0.9; t += DT) {
+        expect(Math.abs(player.car.distance - prey.car.distance - 0.88)).toBeLessThan(0.35)
+        expect(Math.abs(player.car.side - prey.car.side)).toBeLessThan(0.35)
+        field.tick(0, DT)
+      }
+      expect(prey.sinceBonk).toBeLessThan(0.2)
+      run(field, 0.75)
+      expect(player.car.distance - prey.car.distance).toBeGreaterThan(6.5)
+      expect(player.car.distance - prey.car.distance).toBeLessThan(10)
+      expect([wasHit(player), wasHit(prey)]).toEqual([false, false])
+    }
+  })
+
+  it('is on the head when the spring is', () => expect(ON_HEAD).toEqual(SPRING_ON_HEAD))
+
+  it('does nothing without prey, and stays ready', () => {
+    for (const place of [[-6, 0], [18, 0]] as Place[]) {
+      const { field, player } = use(POUNCE, place)
+      expect(player.sincePower).toBe(99)
+      expect(field.canUse(player)).toBe(false)
+    }
+  })
+
+  it('leaps over a Stegosaurus without being whacked', () => {
+    const { field, rivals: [stego], player } = use(POUNCE, [8, 0])
+    stego.power = TAIL
+    run(field, 1.6)
+    expect(player.car.distance).toBeGreaterThan(stego.car.distance)
+    expect(wasHit(player)).toBe(false)
+  })
+
+  it('has a bigger boost than the chomp and the charge', () => {
+    expect(POUNCE.boost).toBeGreaterThan(Math.max(CHOMP.boost, CHARGE.boost))
+  })
+})
+
+describe('the splash', () => {
+  it('makes someone behind skid, but not spin', () => {
+    const { field, rivals: [other] } = use(SPLASH, [-9, 0])
+    run(field, 0.9)
+    expect(other.sinceSkid).toBeGreaterThan(10)
+    const before = other.car.speed
+    run(field, 0.8)
+    expect(other.sinceSkid).toBeLessThan(0.8)
+    expect(other.car.speed).toBeLessThan(before * 0.95)
+    expect(wasHit(other)).toBe(false)
+    run(field, 2.5)
+    expect(other.car.speed).toBeGreaterThan(before * 0.95)
+  })
+
+  it('leaves room to drive around, and dries up', () => {
+    const { field, rivals: [aside, late], player } = use(SPLASH, [-9, 4], [-160, 0])
+    run(field, 9.5)
+    expect(late.car.distance).toBeGreaterThan(player.puddle!.distance)
+    expect([aside, late].map((e) => e.sinceSkid > 10)).toEqual([true, true])
+  })
+
+  it('does not touch someone in the air', () => {
+    const { field, rivals: [flyer] } = use(SPLASH, [-9, 0])
+    Object.assign(flyer, { power: GLIDE, sincePower: 0.5 })
+    run(field, 2)
+    expect(flyer.sinceSkid).toBeGreaterThan(10)
+  })
+
+  it('lands where the water does', () => expect(PUDDLE).toMatchObject(LANDS))
 })
 
 describe('any power', () => {

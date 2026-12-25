@@ -40,22 +40,22 @@ button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
 #right { right: calc(clamp(104px, 21vmin, 168px) + 44px); }
 
 #power { position: fixed; right: 24px; bottom: 24px; width: clamp(104px, 21vmin, 168px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--red) var(--charge, 100%), #7d6a58 0); }
-#power span { position: absolute; inset: 9%; border-radius: 50%; background: var(--cream); padding: 13%; opacity: .75; }
-#power.ready span { opacity: 1; }
+#power span { position: absolute; inset: 9%; border-radius: 50%; background: var(--cream); padding: 13%; opacity: .6; filter: grayscale(.7); }
+#power.ready span { opacity: 1; filter: none; }
 #power:active { scale: .94; }
 #power.now { animation: jump .32s infinite alternate ease-in-out; box-shadow: 0 0 0 8px #ffd23c; }
 @keyframes jump { to { transform: scale(1.13) rotate(-5deg); } }
 
 #start, #finish { position: fixed; inset: auto 0 5%; display: flex; align-items: center; justify-content: center; gap: 4vmin; }
-#picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.6vmin; }
-#picker button { width: clamp(76px, 19vmin, 160px); aspect-ratio: 1; border-radius: 26%; border: 1vmin solid var(--cream); overflow: hidden; background: var(--cream); box-shadow: 0 6px 0 #b98a5a; }
+#picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vmin; }
+#picker button { width: clamp(66px, 16.5vmin, 150px); aspect-ratio: 1; border-radius: 26%; border: 1vmin solid var(--cream); overflow: hidden; background: var(--cream); box-shadow: 0 6px 0 #b98a5a; }
 #picker button[aria-pressed=true] { border-color: #ffd23c; scale: 1.13; margin: 0 1.2vmin; box-shadow: 0 6px 0 #e09b12; }
 #picker img, #dinos img { display: block; width: 100%; height: 100%; }
 #dinos { display: flex; padding: 1.4vmin; border-radius: 99vmin; background: var(--cream); box-shadow: 0 7px 0 #b98a5a; }
 #dinos img { width: clamp(56px, 13vmin, 110px); height: auto; aspect-ratio: 1; border-radius: 50%; border: .7vmin solid var(--cream); }
 #dinos img + img { margin-left: -4.5vmin; }
 #dinos:active { transform: translateY(5px); }
-@media (max-aspect-ratio: 1) { #start { flex-direction: column; } }
+@media (max-aspect-ratio: 1) { #start { flex-direction: column; } #picker { max-width: 66vmin; } }
 .big { flex: none; width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--red); padding: 3.6vmin; box-shadow: 0 9px 0 #8c2417; }
 .big:active { transform: translateY(6px); box-shadow: 0 3px 0 #8c2417; }
 [data-stage=start] :is(#laps, #place, #power, .arrow), [data-stage=finish] :is(#place, #power, .arrow) { display: none; }
@@ -76,6 +76,8 @@ body:not([data-stage=start]) #start, body:not([data-stage=finish]) :is(#finish, 
 <svg data-power="trex" viewBox="0 0 60 60" role="img" aria-label="Chomp"><path d="M4 26C6 10 26 4 54 12c3 1 4 8 1 12L10 30z" fill="#4c9a2a"/><path d="M8 38c14 2 28 5 42 12 2 1-1 6-4 6C26 58 8 54 4 44z" fill="#4c9a2a"/><path d="m16 29 4 10 4-11zm11-2 4 11 4-12zm11-1 4 10 4-11zM18 40l3-7 4 8zm11 3 3-8 4 10zm11 4 2-8 5 11z" fill="#fff" stroke="#0d3b3e" stroke-width="1.4" stroke-linejoin="round"/><circle cx="21" cy="17" r="4.5" fill="#f2b522"/><circle cx="22" cy="17" r="2" fill="#0d3b3e"/></svg>
 <svg data-power="triceratops" viewBox="0 0 60 60" role="img" aria-label="Charge"><path d="M2 22h11M0 32h9M3 42h10" stroke="#ff8a1e" stroke-width="4" stroke-linecap="round"/><path d="M32 8C20 4 11 14 12 28c0 14 8 24 18 23z" fill="#f5a81c" stroke="#0d3b3e" stroke-width="2" stroke-linejoin="round"/><path d="M28 16c10 0 17 6 21 14 4 7 6 10 5 14-2 4-8 3-12 6-6 4-14 2-17-6-3-9-3-20 3-28z" fill="#2f86c9"/><path d="M29 21c4-8 12-13 24-14-5 6-9 11-13 20zM47 31c2-4 5-7 11-9-1 6-3 10-6 14z" fill="#fff" stroke="#0d3b3e" stroke-width="1.6" stroke-linejoin="round"/><circle cx="35" cy="33" r="4.5" fill="#f2b522"/><circle cx="36" cy="33" r="2" fill="#0d3b3e"/></svg>
 <svg data-power="pteranodon" viewBox="0 0 60 60" role="img" aria-label="Glide"><path d="M30 34C24 22 14 16 1 17c5 5 6 10 6 15 6-2 10 0 13 5 4-2 7-1 10 4 3-5 6-6 10-4 3-5 7-7 13-5 0-5 1-10 6-15-13-1-23 5-29 17z" fill="#cf3b30" stroke="#5e1626" stroke-width="2" stroke-linejoin="round"/><path d="M27 24c-4-4-6-9-5-15 4 2 8 5 11 9 5 2 8 7 9 15-5-1-9-1-12 1-4-2-5-6-3-10z" fill="#f2b522" stroke="#5e1626" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="25" r="2.6" fill="#0d3b3e"/><path d="M12 48q5-4 10 0t10 0 10 0 8 0" fill="none" stroke="#2f9fd0" stroke-width="3.5" stroke-linecap="round"/></svg>
+<svg data-power="velociraptor" viewBox="0 0 60 60" role="img" aria-label="Pounce"><path d="M7 27C14 6 38 2 50 17" fill="none" stroke="#7ba81a" stroke-width="5" stroke-linecap="round"/><path d="m55 25-14-3 11-12z" fill="#7ba81a" stroke="#7ba81a" stroke-width="2" stroke-linejoin="round"/><path d="M15 34 3 27l9 13-10-1 11 9-7 4 14 2z" fill="#ff8a1e" stroke="#35195f" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 45c0-9 7-15 16-15 9 1 16 4 27 9 2 2 1 4-1 5l-19 1 14 4c1 3-2 5-5 5-9 1-16 2-22 2-7-1-10-5-10-11z" fill="#8a4fc9" stroke="#35195f" stroke-width="2" stroke-linejoin="round"/><path d="m38 45 2 4 3-4zm7 0 2 4 3-4z" fill="#fff"/><circle cx="29" cy="38" r="3.8" fill="#f2b522"/><circle cx="30" cy="38" r="1.8" fill="#0d3b3e"/></svg>
+<svg data-power="spinosaurus" viewBox="0 0 60 60" role="img" aria-label="Splash"><path d="M4 44c0-7 11-11 26-11s26 4 26 11-11 11-26 11S4 51 4 44z" fill="#3f9fe0" stroke="#0d3b3e" stroke-width="2"/><path d="M13 44c1-3 8-6 17-6s16 3 17 6c-3 3-9 5-17 5s-14-2-17-5z" fill="#8fd0f5"/><path d="M30 3c5 8 8 13 8 18a8 8 0 0 1-16 0c0-5 3-10 8-18zM11 14c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12zm38 0c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z" fill="#3f9fe0" stroke="#0d3b3e" stroke-width="2" stroke-linejoin="round"/></svg>
 <svg data-power="stegosaurus" viewBox="0 0 60 60" role="img" aria-label="Tail whack"><path d="M25 33 20 7l17 24zM38 32l7-24 7 25zM27 38l9 20 6-21zM41 36l13 16-1-18z" fill="#fff" stroke="#0d3b3e" stroke-width="2" stroke-linejoin="round"/><path d="M1 59C2 36 22 25 57 34 38 38 25 43 23 59z" fill="#e08a2c" stroke="#7a3414" stroke-width="2" stroke-linejoin="round"/><path d="M8 47c2-4 4-6 8-8M19 45c2-3 4-4 7-5" fill="none" stroke="#7a3414" stroke-width="3" stroke-linecap="round"/></svg>
 </span></button>
 <div id="start"><div id="picker" role="group" aria-label="Pick a dinosaur"></div><button id="go" class="big" aria-label="Start"><svg viewBox="0 0 60 60"><path d="M18 9 50 30 18 51z" fill="#fff6df" stroke="#fff6df" stroke-width="6" stroke-linejoin="round"/></svg></button></div>

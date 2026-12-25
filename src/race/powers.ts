@@ -1,13 +1,13 @@
 import type { Entrant } from './field'
-import { hit, nearest, within, type Reach } from './hits'
+import { hit, nearest, swerve, within, type Reach } from './hits'
+import { POUNCE } from './pounce'
 import { during, isDashing, type Power } from './power'
+import { SPLASH } from './splash'
 import { cancel, raisesTail, TAIL } from './tail'
 
 const AIM: Reach = { ahead: [0, 9.5], aside: 4.6 }
 const BITE: Reach = { ahead: [0, 8], aside: 2.5 }
 const SNAP: [number, number] = [0.48, 0.66]
-/** How fast the T. rex swerves towards the car it is after, and how far it turns for that at most. */
-const HOMING = { speed: 9, turn: 0.45 }
 
 /** The T. rex picks the nearest car ahead, swerves towards it and bites. It is easy to hit with, but catches only one. */
 export const CHOMP: Power = {
@@ -55,15 +55,7 @@ export const GLIDE: Power = {
 }
 
 /** By the `id` of the racer. */
-export const POWERS: Record<string, Power> = { trex: CHOMP, triceratops: CHARGE, stegosaurus: TAIL, pteranodon: GLIDE }
-
-const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value))
-
-function swerve({ car }: Entrant, target: Entrant): void {
-  const sideways = clamp((target.car.side - car.side) * 7, HOMING.speed)
-  const turn = Math.asin(clamp(sideways / Math.max(car.speed, 1), 1))
-  car.heading = -clamp(turn, HOMING.turn)
-}
+export const POWERS: Record<string, Power> = { trex: CHOMP, triceratops: CHARGE, stegosaurus: TAIL, pteranodon: GLIDE, velociraptor: POUNCE, spinosaurus: SPLASH }
 
 /** Hits someone, unless their tail turns the attack away. */
 function strike(self: Entrant, other: Entrant): void {

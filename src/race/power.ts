@@ -5,6 +5,9 @@ import { ROAD } from './track'
 /** A dizzy car spins for this long, and cannot be hit again until it is `safe`. */
 export const SPIN = { lasts: 1.1, safe: 3.5, speed: 0.35 }
 
+/** In a puddle, a car slides for this long and can hardly steer. It cannot slip again until it is `safe`. */
+export const SKID = { lasts: 0.8, safe: 2.5, speed: 0.72, grip: 0.15 }
+
 /** Seconds that a flyer stays safe after it comes down. */
 const LANDING = 1
 
@@ -19,6 +22,8 @@ export interface Power {
   aloft?: [from: number, to: number]
   /** An automatic power uses itself, and turns away others that hit its owner. */
   automatic?: boolean
+  /** This power cannot be used at all unless it is `tempting`. */
+  needsPrey?: boolean
   /** Whether this is a good moment to press the button. */
   tempting(self: Entrant, others: Entrant[]): boolean
   /** Called all the time while the car drives, to aim and to strike others. */
@@ -26,6 +31,7 @@ export interface Power {
 }
 
 export const isDizzy = (entrant: Entrant): boolean => entrant.sinceSpin < SPIN.lasts
+export const isSkidding = (entrant: Entrant): boolean => entrant.sinceSkid < SKID.lasts
 export const isDashing = ({ power, sincePower, spent }: Entrant): boolean => !spent && during(power.dash, sincePower)
 export const isReady = (entrant: Entrant): boolean => entrant.sincePower >= entrant.power.recharge && !isDizzy(entrant)
 
@@ -34,14 +40,22 @@ export const isAloft = ({ power, sincePower }: Entrant): boolean => power.aloft 
 export const isUntouchable = ({ power, sincePower }: Entrant): boolean => power.aloft !== undefined && sincePower < power.aloft[1] + LANDING
 
 export function begin(self: Entrant): void {
-  Object.assign(self, { sincePower: 0, target: undefined, spent: false })
+  Object.assign(self, { sincePower: 0, target: undefined, puddle: undefined, spent: false })
 }
 
 /** Gets a dashing car up to speed much faster than its engine would. It does not help on the grass. */
 export function dash(self: Entrant, dt: number): void {
   if (!isDashing(self) || (Math.abs(self.car.side) > ROAD && !isAloft(self))) return
-  const top = RULES.topSpeed * self.pace * self.power.boost
-  self.car.speed += Math.max(0, top - self.car.speed) * Math.min(1, dt * 4)
+  self.car.speed += Math.max(0, topSpeed(self) - self.car.speed) * Math.min(1, dt * 4)
+}
+
+/** The speed it is trying to reach on the road. */
+export const topSpeed = (entrant: Entrant): number => RULES.topSpeed * topPace(entrant)
+
+/** The same, as a part of the normal top speed. */
+export function topPace(entrant: Entrant): number {
+  if (isDizzy(entrant)) return SPIN.speed
+  return entrant.pace * (isDashing(entrant) ? entrant.power.boost : 1)
 }
 
 export const during = ([from, to]: [number, number], time: number) => time >= from && time < to

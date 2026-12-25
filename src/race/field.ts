@@ -1,5 +1,5 @@
 import { drive, newCar, steerWell, type Car } from './driving'
-import { begin, dash, isAloft, isDashing, isDizzy, isReady, SPIN, type Power } from './power'
+import { begin, dash, isAloft, isDizzy, isReady, isSkidding, SKID, topPace, type Power } from './power'
 import { CHOMP } from './powers'
 import { planRival, type Rival } from './rival'
 import type { Track } from './track'
@@ -20,6 +20,12 @@ export interface Entrant {
   /** Seconds since it used its power, and since it was hit. */
   sincePower: number
   sinceSpin: number
+  /** Seconds since someone bounced off its head. */
+  sinceBonk: number
+  /** Seconds since it slipped on a puddle. */
+  sinceSkid: number
+  /** Where the puddle is that it left on the road. */
+  puddle?: { distance: number; side: number }
   /** Who this use of the power is after, and whether it has done all it can. */
   target?: Entrant
   spent: boolean
@@ -55,9 +61,14 @@ export class Field {
     return entrant.finished ?? 1 + this.entrants.filter((e) => e !== entrant && (e.finished || e.car.distance > entrant.car.distance)).length
   }
 
-  /** Lets a car use its power, if it is ready and has a button. */
+  /** Whether its power has recharged, and would do something now. */
+  canUse(entrant: Entrant): boolean {
+    return isReady(entrant) && (!entrant.power.needsPrey || this.tempting(entrant))
+  }
+
+  /** Lets a car use its power, if it can and has a button. */
   usePower(entrant: Entrant): void {
-    if (isReady(entrant) && !entrant.power.automatic) begin(entrant)
+    if (this.canUse(entrant) && !entrant.power.automatic) begin(entrant)
   }
 
   /** Whether using the power now is likely to hit someone. */
@@ -77,15 +88,17 @@ export class Field {
 
   private enter(slot: number, pace: number, power: Power = CHOMP, rival?: Rival): Entrant {
     const [behind, side] = SLOTS[slot]
-    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, spent: true, towards: 0 }
+    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, spent: true, towards: 0 }
   }
 
   private move(entrant: Entrant, playerSteer: number, dt: number): void {
     entrant.sincePower += dt
     entrant.sinceSpin += dt
+    entrant.sinceBonk += dt
+    entrant.sinceSkid += dt
     const steer = this.steering(entrant, playerSteer, dt)
     if (!isDizzy(entrant)) dash(entrant, dt)
-    drive(entrant.car, isDizzy(entrant) ? 0 : steer, this.track, dt, topSpeed(entrant), isAloft(entrant))
+    drive(entrant.car, steer * grip(entrant), this.track, dt, topPace(entrant), isAloft(entrant))
   }
 
   private steering(entrant: Entrant, playerSteer: number, dt: number): number {
@@ -109,10 +122,8 @@ export class Field {
   }
 }
 
-function topSpeed(entrant: Entrant): number {
-  if (isDizzy(entrant)) return SPIN.speed
-  return entrant.pace * (isDashing(entrant) ? entrant.power.boost : 1)
-}
+/** How much of the steering works. */
+const grip = (entrant: Entrant): number => (isDizzy(entrant) ? 0 : isSkidding(entrant) ? SKID.grip : 1)
 
 /** Cars that touch slide apart sideways. If one drives into the back of the other, it has to slow down. */
 function bump(a: Car, b: Car): void {

@@ -51,11 +51,11 @@ export const hud = {
     find('medal').querySelector('text')!.textContent = String(place)
   },
 
-  /** `part` goes from 0 (just used) to 1 (ready). With `now`, the button jumps, because someone is close enough. */
-  charge(part: number, now: boolean): void {
+  /** `part` goes from 0 (just used) to 1 (recharged). `usable` is whether a press would do something. With `now`, the button jumps, because someone is close enough. */
+  charge(part: number, usable: boolean, now: boolean): void {
     this.power.classList.toggle('now', now)
     this.power.style.setProperty('--charge', `${Math.round(part * 100)}%`)
-    this.power.classList.toggle('ready', part >= 1)
+    this.power.classList.toggle('ready', usable)
   },
 
   steer(amount: number): void {

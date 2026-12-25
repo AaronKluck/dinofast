@@ -1,10 +1,11 @@
 import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Vector3, type Object3D } from 'three'
 import type { RacerInfo } from '../racers'
-import type { Racer } from '../racers/racer'
+import { ease, type Racer } from '../racers/racer'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
-import { isAloft, isReady, SPIN } from './power'
+import { isAloft, SKID, SPIN } from './power'
+import { Spill } from './spill'
 import type { Track } from './track'
 
 /** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
@@ -16,6 +17,7 @@ export class Actor {
   private readonly rider = new Group()
   private readonly stars = ringOfStars()
   private readonly racer: Racer
+  private readonly spill?: Spill
 
   constructor(to: Object3D, info: RacerInfo, full: boolean) {
     this.racer = info.build(full)
@@ -24,15 +26,25 @@ export class Actor {
     this.rider.rotation.order = 'YXZ'
     if (!full) this.rider.add(softShadow(this.racer.axles))
     to.add(this.rider)
+    if (this.racer.leaves) this.spill = new Spill(to, this.racer.leaves)
   }
 
-  update(entrant: Entrant, track: Track, time: number): void {
+  /** `ready` is whether it could use its power now. */
+  update(entrant: Entrant, ready: boolean, track: Track, time: number): void {
     this.place(entrant, track)
+    this.spill?.show(entrant, track)
     this.stars.visible = entrant.sinceSpin < SPIN.lasts + 0.6
     this.stars.rotation.y = time * 7
+    const duck = ducking(entrant.sinceBonk)
+    this.racer.group.scale.set(1 + duck * 0.8, 1 - duck, 1 + duck * 0.8)
     this.racer.roll(entrant.car.distance)
-    this.racer.setReady(isReady(entrant))
+    this.racer.setReady(ready)
     this.racer.live(time, entrant.sincePower, entrant.towards)
+  }
+
+  /** Says how high the head is of the one it is after, for racers that bounce off it. */
+  jumpOn(headHeight: number | undefined): void {
+    this.racer.setPrey?.(headHeight)
   }
 
   /** How far it is above the ground, for racers that fly. */
@@ -42,6 +54,7 @@ export class Actor {
 
   hide(): void {
     this.rider.visible = false
+    this.spill?.hide()
   }
 
   /** Leaves out cars that the camera cannot see. */
@@ -61,16 +74,24 @@ export class Actor {
   }
 
   /** Puts the car on the road, with its leaning, shaking and spinning. */
-  private place({ car, sinceSpin }: Entrant, track: Track): void {
+  private place({ car, sinceSpin, sinceSkid }: Entrant, track: Track): void {
     const { x, z, angle } = track.beside(car.distance, car.side)
     const fast = car.speed / RULES.topSpeed
     const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
     const spin = Math.min(1, sinceSpin / SPIN.lasts)
+    const slide = Math.min(1, sinceSkid / (SKID.lasts + 0.3))
+    const fishtail = 0.55 * Math.sin(slide * Math.PI * 3) * (1 - slide)
     const jolt = Math.sin(car.distance * 0.9)
     this.rider.position.set(x, 0.05 + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
     // Two whole turns, quick at first.
-    this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
+    this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + fishtail + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
   }
+}
+
+/** How much flatter a racer is after someone landed on its head: down at once, and then it wobbles back. */
+export function ducking(sinceBonk: number): number {
+  const after = Math.max(0, sinceBonk - 0.07)
+  return 0.13 * ease(0, 0.07, sinceBonk) * Math.exp(-after * 6) * Math.cos(after * 18)
 }
 
 /** Dizzy stars that circle above the head. */
