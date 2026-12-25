@@ -6,6 +6,8 @@ export interface Racer {
   /** One entry for each pair of wheels, for shadows and dust. */
   axles: Axle[]
   setColors(colors: Colors): void
+  /** Says if the power can be used now. While it can, the racer glows, the same way for every racer. */
+  setReady(ready: boolean): void
   /** Turns the wheels to match a distance driven. */
   roll(distance: number): void
   /**

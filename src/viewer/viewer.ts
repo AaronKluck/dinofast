@@ -30,6 +30,8 @@ let powerAt = -9
 /** Where the target of the power is, for racers that aim: every press picks the next one. */
 const TARGETS = [-Math.PI / 2, Math.PI / 2, 0]
 let presses = 0
+/** Seconds until the power is ready again. */
+const RECHARGE = 4
 
 buildMenu((choice) => {
   showing = stageFor(choice)
@@ -50,6 +52,7 @@ renderer.setAnimationLoop((time) => {
 
 function step(dt: number): void {
   now += dt
+  showing.racer.setReady(now - powerAt > RECHARGE)
   showing.racer.live(calm ? 0 : now, now - powerAt, TARGETS[presses % TARGETS.length])
   resize()
   turntable.update(now, picture.getBoundingClientRect(), canvas.getBoundingClientRect())

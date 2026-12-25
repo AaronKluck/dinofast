@@ -14,6 +14,10 @@ export function plain(full: boolean, color: string, roughness: number, metalness
 export function tinted(full: boolean, roughness: number): Plain {
   const material = plain(full, '#ffffff', roughness)
   material.vertexColors = true
+  // Pale parts glow, and dark ones do not.
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= smoothstep(0.3, 0.6, dot(vColor.rgb, vec3(0.333)));')
+  }
   return material
 }
 

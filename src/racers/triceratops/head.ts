@@ -36,13 +36,14 @@ const FRILL_MARKS = /* glsl */ `{
   c = mix(c, uDark * 0.5, behind * (1.0 - smoothstep(0.11, 0.14, eye)));
 }`
 
-/** Adds the skull with everything on it, and returns the material of the eyelids. `shade` is all that blocks light. */
-export function addHead(to: Object3D, paint: SkinPaint, shade: Field, full: boolean): Plain {
+/** Adds the skull with everything on it, and returns the materials of the eyelids and the horns. `shade` is all that blocks light. */
+export function addHead(to: Object3D, paint: SkinPaint, shade: Field, full: boolean): { lids: Plain; bone: Plain } {
   const bounds = within([FRILL.at[0] - 0.85, SKULL[0] + 0.85 * H], [SKULL[1] - 0.65, FRILL.at[1] + 0.7], FRILL.wide + 0.1)
   const skull = once(`triceratops head ${full}`, () => sculpt(HEAD, bounds, full ? 0.031 : 0.078, shade))
   join(to, skin(full, paint, { mouth: ROOF, marks: FRILL_MARKS }), [skull], full)
-  join(to, tinted(full, 0.34), [...horns(full), ...frillPoints(full), ...cheekPoints(full), beakShape('triceratops upper beak', beak(), beakBounds(SKULL), full), ...nostrils(onHead(0.61, -0.13, 0.148), 0.034 * H, full)], full)
-  return addEyes(to, EYE, full)
+  const bone = tinted(full, 0.34)
+  join(to, bone, [...horns(full), ...frillPoints(full), ...cheekPoints(full), beakShape('triceratops upper beak', beak(), beakBounds(SKULL), full), ...nostrils(onHead(0.61, -0.13, 0.148), 0.034 * H, full)], full)
+  return { lids: addEyes(to, EYE, full), bone }
 }
 
 /** The returned group turns around the hinge. */

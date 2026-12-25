@@ -48,6 +48,17 @@ describe.each(RACERS)('$name', ({ build, colors }) => {
     expect(after.max.distanceTo(before.max)).toBeLessThan(0.02)
   })
 
+  it('glows on the ground around it only while its power is ready', () => {
+    const width = (ready: boolean) => {
+      light.setReady(ready)
+      for (let time = 0; time < 1; time += 0.05) light.live(time, 99)
+      return new Box3().setFromObject(light.group).max.z
+    }
+    const off = width(false)
+    expect(width(true)).toBeGreaterThan(off + 0.3)
+    expect(width(false)).toBeCloseTo(off, 5)
+  })
+
   it('takes colors and moves without errors', () => {
     full.setColors(colors)
     full.roll(3)

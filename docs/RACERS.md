@@ -22,6 +22,10 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
 - x is forward, y is up, the ground is at 0, and the car is about as long as the T. rex's.
 - Players mostly see racers from behind, so the back needs something to look at too.
 
+## Showing that the power is ready
+
+Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setReady` and `live`. Its ring on the ground and its color are the same for all of them. Give it the parts that do the power, and at least one that can be seen from behind. In the viewer, the glow comes back four seconds after Power! is pressed.
+
 ## Looking closely
 
 In the viewer's console, `viewer.hold()` stops time, `viewer.step(0.1)` moves it on by a tenth of a second, and `viewer.turn(yaw, pitch, zoom)` moves the camera. Every press of Power! picks the next target, for racers that aim: right, behind, left.

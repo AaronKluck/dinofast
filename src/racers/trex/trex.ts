@@ -5,6 +5,7 @@ import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { claws, spines, teeth } from '../parts/bones'
 import { addEyes } from '../parts/eyes'
+import { Glow } from '../parts/glow'
 import { plain, type Plain } from '../parts/materials'
 import { once } from '../parts/once'
 import { Rig } from '../parts/rig'
@@ -30,8 +31,10 @@ export function buildTrex(full: boolean): Racer {
   const scutes = plain(full, '#ffffff', 0.7)
   addBody(rig, skin(full, paint, { mouth: ROOF }), scutes, full)
   join(car.seat, plain(full, CLAW, 0.35), nails(full), full)
-  const lids = addFace(head, full)
-  const jaw = addJaw(head, paint, full)
+  const bone = plain(full, BONE, 0.32)
+  const lids = addFace(head, bone, full)
+  const jaw = addJaw(head, paint, bone, full)
+  const glow = new Glow(car.group, [REAR, FRONT], [bone], [scutes])
   return {
     group: car.group,
     axles: [REAR, FRONT],
@@ -40,8 +43,10 @@ export function buildTrex(full: boolean): Racer {
       for (const m of [lids, scutes]) m.color.set(colors.dark)
       car.paint.color.set(colors.car)
     },
+    setReady: (ready) => glow.setReady(ready),
     roll: car.roll,
     live(time, since) {
+      glow.live(time)
       rig.pose(pose(time, since))
       jaw.rotation.z = -0.28 - 0.62 * bite(time, since)
       car.wheelie.rotation.z = 0.14 * pulse([0.02, 0.3], [0.36, 0.52], since)
@@ -67,9 +72,9 @@ const nails = (full: boolean) => [
 ]
 
 /** Adds eyes, nostrils and upper teeth, and returns the material of the eyelids. */
-function addFace(head: Object3D, full: boolean): Plain {
+function addFace(head: Object3D, bone: Plain, full: boolean): Plain {
   const upper = teeth({ count: 9, size: 0.11 * H, y: -0.18 * H, from: 0.18 * H, to: 0.87 * H, wide: 0.115 * H, down: true }, full)
-  join(head, plain(full, BONE, 0.32), upper.map((t) => t.translate(...SKULL)), full)
+  join(head, bone, upper.map((t) => t.translate(...SKULL)), full)
   join(head, plain(full, CLAW, 0.35), nostrils(full), full)
   return addEyes(head, { at: onHead(0.17, 0.115, 0.205), size: 0.092 * H, look: [0.62, 0.04, 1], color: '#f2b522', pupil: 0.5, lid: 0.4 }, full)
 }
@@ -78,7 +83,7 @@ const nostrils = (full: boolean) =>
   both(onHead(0.87, 0.105, 0.1)).map((at) => place(egg([0.028 * H, 0.02 * H, 0.03 * H], full), at, [0, 0.6 * Math.sign(at[2]), 0.5]))
 
 /** The returned group turns around the hinge. */
-function addJaw(to: Object3D, paint: SkinPaint, full: boolean): Group {
+function addJaw(to: Object3D, paint: SkinPaint, bone: Plain, full: boolean): Group {
   const group = new Group()
   group.position.set(...HINGE)
   to.add(group)
@@ -86,6 +91,6 @@ function addJaw(to: Object3D, paint: SkinPaint, full: boolean): Group {
   join(group, skin(full, paint, { mouth: FLOOR, offset: HINGE }), [once(`trex jaw ${full}`, () => sculpt(jaw(), bounds, full ? 0.022 : 0.048))], full)
   join(group, plain(full, '#d8485a', 0.35), [place(egg([0.32 * H, 0.035 * H, 0.085 * H], full), [0.42 * H, 0.02 * H, 0], [0, 0, 0.04])], full)
   const lower = teeth({ count: 8, size: 0.088 * H, y: 0.005 * H, from: 0.18 * H, to: 0.79 * H, wide: 0.098 * H, down: false }, full)
-  join(group, plain(full, BONE, 0.32), lower, full)
+  join(group, bone, lower, full)
   return group
 }

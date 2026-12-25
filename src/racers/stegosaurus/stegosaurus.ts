@@ -4,6 +4,7 @@ import { either } from '../../sculpt/fields'
 import { within } from '../../sculpt/grid'
 import { sculpt } from '../../sculpt/sculpt'
 import { hooves } from '../parts/feet'
+import { Glow } from '../parts/glow'
 import { plain } from '../parts/materials'
 import { once } from '../parts/once'
 import { Rig } from '../parts/rig'
@@ -36,11 +37,13 @@ export function buildStegosaurus(full: boolean): Racer {
   const [paint, platePaint] = [new SkinPaint(), new SkinPaint()]
   addBody(rig, paint, platePaint, full)
   join(car.seat, plain(full, HOOF, 0.4), [...hooves(TOES, SOLE, 0.056, full), ...hooves(FINGERS, PALM, 0.048, full)], full)
-  join(rig.holder('tail2', 'tail3'), plain(full, BONE, 0.34), spikes(full), full)
+  const bone = plain(full, BONE, 0.34)
+  join(rig.holder('tail2', 'tail3'), bone, spikes(full), full)
   const skull = rig.holder('skull', 'nose')
   const lids = addFace(skull, full)
   const jaw = addJaw(skull, paint, full)
   const trail = new Trail(car.group)
+  const glow = new Glow(car.group, [REAR, FRONT], [bone])
   return {
     group: car.group,
     axles: [REAR, FRONT],
@@ -50,8 +53,10 @@ export function buildStegosaurus(full: boolean): Racer {
       lids.color.set(colors.dark)
       car.paint.color.set(colors.car)
     },
+    setReady: (ready) => glow.setReady(ready),
     roll: car.roll,
     live(time, since, target = ANYWHERE) {
+      glow.live(time)
       rig.pose(pose(time, since, target))
       car.turn(floorTurn(since, target))
       jaw.rotation.z = Math.sin(time * 1.8) * 0.02 - 0.06 - 0.4 * pulse([0.17, 0.3], [0.7, 1.2], since)
