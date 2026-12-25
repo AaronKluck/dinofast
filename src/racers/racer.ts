@@ -6,7 +6,10 @@ export interface Racer {
   /** One entry for each pair of wheels, for shadows and dust. */
   axles: Axle[]
   setColors(colors: Colors): void
-  /** Says if the power can be used now. While it can, the racer glows, the same way for every racer. */
+  /**
+   * Says if the power can be used now. While it can, the racer glows, the same way for every racer.
+   * Some powers need more than time: the Velociraptor also needs someone to jump over.
+   */
   setReady(ready: boolean): void
   /** Turns the wheels to match a distance driven. */
   roll(distance: number): void

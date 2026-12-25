@@ -1,6 +1,6 @@
 # Making a racer
 
-A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that suits its body. The T. rex in `src/racers/trex/` is the example to follow, and `src/racers/triceratops/` is one with four legs.
+A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that suits its body. The T. rex in `src/racers/trex/` is the example to follow, and `src/racers/triceratops/` is one with four legs. `parts/twoLegs.ts` and `parts/fourLegs.ts` keep the feet in place.
 
 1. Make a folder in `src/racers/` with these files:
    - `body.ts`: the dino's shape, melted together from limbs, eggs and boxes (`src/sculpt/fields.ts`), and where its joints are.
@@ -28,7 +28,7 @@ Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setRe
 
 ## Flying
 
-The Pteranodon's `live` lifts everything inside its `group`, but never `group` itself, so shadows can stay on the ground. Its `height(sincePower)` says how high it is, for the viewer's camera and the race.
+The Pteranodon and the Velociraptor leave the ground. Their `live` lifts everything inside `group`, but never `group` itself, so shadows can stay on the ground. Their `height(sincePower)` says how high they are, for the viewer's camera and the race.
 
 ## Looking closely
 
