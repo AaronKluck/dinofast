@@ -4,7 +4,7 @@ import type { Racer } from '../racers/racer'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
-import { SPIN } from './power'
+import { isReady, SPIN } from './power'
 import type { Track } from './track'
 
 /** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
@@ -26,19 +26,13 @@ export class Actor {
     to.add(this.rider)
   }
 
-  update({ car, sincePower, sinceSpin, towards }: Entrant, track: Track, time: number): void {
-    const { x, z, angle } = track.beside(car.distance, car.side)
-    const fast = car.speed / RULES.topSpeed
-    const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
-    const spin = Math.min(1, sinceSpin / SPIN.lasts)
-    const jolt = Math.sin(car.distance * 0.9)
-    this.rider.position.set(x, 0.05 + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
-    // Two whole turns, quick at first.
-    this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
-    this.stars.visible = sinceSpin < SPIN.lasts + 0.6
+  update(entrant: Entrant, track: Track, time: number): void {
+    this.place(entrant, track)
+    this.stars.visible = entrant.sinceSpin < SPIN.lasts + 0.6
     this.stars.rotation.y = time * 7
-    this.racer.roll(car.distance)
-    this.racer.live(time, sincePower, towards)
+    this.racer.roll(entrant.car.distance)
+    this.racer.setReady(isReady(entrant))
+    this.racer.live(time, entrant.sincePower, entrant.towards)
   }
 
   hide(): void {
@@ -59,6 +53,18 @@ export class Actor {
     this.rider.updateMatrixWorld()
     const { x, z, r } = this.racer.axles[0]
     return [-z, z].map((side) => this.rider.localToWorld(new Vector3(x - r, 0, side)))
+  }
+
+  /** Puts the car on the road, with its leaning, shaking and spinning. */
+  private place({ car, sinceSpin }: Entrant, track: Track): void {
+    const { x, z, angle } = track.beside(car.distance, car.side)
+    const fast = car.speed / RULES.topSpeed
+    const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
+    const spin = Math.min(1, sinceSpin / SPIN.lasts)
+    const jolt = Math.sin(car.distance * 0.9)
+    this.rider.position.set(x, 0.05 + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
+    // Two whole turns, quick at first.
+    this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
   }
 }
 
