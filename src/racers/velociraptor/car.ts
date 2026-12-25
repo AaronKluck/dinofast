@@ -13,7 +13,7 @@ export const FRONT: Axle = { x: 1.66, z: 0.6, r: 0.27, w: 0.13 }
 export const DECK = { x: 0.06, y: 0.8, long: 0.46, wide: 0.42 }
 export const GRIP = { x: 0.8, y: 1.26, z: 0.3 }
 /** Where the jumping spring hangs from, and how long it is when it is squeezed together. */
-const SPRING = { x: 0.32, y: 0.62, r: 0.17, short: 0.42 }
+export const SPRING = { x: 0.32, y: 0.62, r: 0.17, short: 0.42 }
 const ENGINE: Point = [-0.86, 0.9, 0]
 const PIPE_END: Point = [-1.5, 0.86, 0.3]
 export const NOZZLE: Point = [PIPE_END[0] - 0.18, PIPE_END[1] + 0.08, PIPE_END[2]]

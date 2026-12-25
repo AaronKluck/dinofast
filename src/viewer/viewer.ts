@@ -4,6 +4,7 @@ import { addLight } from '../world/light'
 import { softShadow } from '../world/shadow'
 import { buildIsland } from './island'
 import { buildMenu, type Choice } from './menu'
+import { Prey } from './prey'
 import { Turntable } from './turntable'
 
 /** One racer on its island. */
@@ -12,6 +13,8 @@ interface Stage {
   racer: Racer
   /** What the power leaves on the road. */
   leftover?: Object3D
+  /** Others to jump on, for racers that do. */
+  prey?: Prey
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!
@@ -55,6 +58,7 @@ renderer.setAnimationLoop((time) => {
 function step(dt: number): void {
   now += dt
   showing.racer.setReady(now - powerAt > RECHARGE)
+  showing.prey?.show(showing.racer, now, now - powerAt, presses)
   showing.racer.live(calm ? 0 : now, now - powerAt, TARGETS[presses % TARGETS.length])
   showLeftover(showing, now - powerAt)
   resize()
@@ -97,7 +101,7 @@ function buildStage(racer: Racer, full: boolean): Stage {
   // The island ends before the place where it would land behind a moving car.
   leftover?.position.setX(-1.8)
   if (leftover) scene.add(leftover)
-  return { scene, racer, leftover }
+  return { scene, racer, leftover, prey: racer.setPrey && new Prey(scene, full) }
 }
 
 /** For looking around from the console. After `hold()`, time only moves with `step`. */
