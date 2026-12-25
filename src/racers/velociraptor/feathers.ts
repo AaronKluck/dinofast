@@ -5,13 +5,18 @@ import { ELBOW, HAND, onHead, TAIL_TIP } from './body'
 import type { Joint } from './pose'
 
 const DARK = '#2c2140'
+/** How far the arm feathers point away from the body, as an angle. */
+const OUT = 0.5
 
 /** Real Velociraptors had feathers: we know because their arm bones have little bumps where these grew. */
 export const feathers = (rig: Rig<Joint>, full: boolean): BufferGeometry[] => [
   ...tailFan(full).map((shape) => rig.attach(shape, (from) => from === 'tail')),
   ...headCrest(full).map((shape) => rig.attach(shape, (from) => from === 'skull')),
-  ...SIDES.flatMap((side, i) => armFan(i, full).map((shape) => rig.attach(shape, (from) => from === `${side}-elbow`))),
+  ...armFeathers(rig, full),
 ]
+
+export const armFeathers = (rig: Rig<Joint>, full: boolean): BufferGeometry[] =>
+  SIDES.flatMap((side, i) => armFan(i, full).map((shape) => rig.attach(shape, (from) => from === `${side}-elbow`)))
 
 /** Spread out flat, like a bird's. */
 const tailFan = (full: boolean): BufferGeometry[] =>
@@ -20,13 +25,13 @@ const tailFan = (full: boolean): BufferGeometry[] =>
     return feather(long, 0.1, full).rotateY(angle).rotateZ(-0.12).translate(TAIL_TIP[0] + 0.2, TAIL_TIP[1] + 0.006 * (i % 2), 0)
   })
 
-/** Along the forearm, pointing back and down. `side` is 0 for the left and 1 for the right. */
+/** Along the forearm, pointing back, down, and outwards past the knees. `side` is 0 for the left and 1 for the right. */
 const armFan = (side: number, full: boolean): BufferGeometry[] =>
   Array.from({ length: 7 }, (_, i) => {
     const u = i / 6
     const along = (axis: 0 | 1) => ELBOW[axis] + (HAND[axis] - ELBOW[axis]) * u * 0.85
-    const [x, y, z] = both([along(0), along(1), ELBOW[2] + 0.02 * (i % 2)])[side]
-    return feather(0.66 - 0.24 * u, 0.06, full).rotateX(Math.PI / 2).rotateZ(0.05 + 0.6 * u).translate(x, y, z)
+    const [x, y, z] = both([along(0), along(1), ELBOW[2] + 0.045 + 0.02 * (i % 2)])[side]
+    return feather(0.66 - 0.24 * u, 0.06, full).rotateX(Math.PI / 2).rotateZ(0.05 + 0.6 * u).rotateY(side ? OUT : -OUT).translate(x, y, z)
   })
 
 /** A row that stands up on the back of the head. */
