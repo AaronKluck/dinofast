@@ -62,7 +62,7 @@ export const both = (at: Point): [Point, Point] => [[at[0], at[1], -at[2]], at]
 export const egg = (size: Point, full: boolean): BufferGeometry => new SphereGeometry(1, full ? 24 : 10, full ? 14 : 6).scale(...size)
 
 /** A straight rod along y. */
-export const rod = (thick: number, long: number, full: boolean): BufferGeometry => new CylinderGeometry(thick, thick, long, full ? 18 : 8)
+export const rod = (thick: number, long: number, full: boolean, sides = full ? 18 : 8): BufferGeometry => new CylinderGeometry(thick, thick, long, sides)
 
 /** A rod from side to side. */
 export const crossbar = (x: number, y: number, thick: number, long: number, full: boolean): BufferGeometry =>

@@ -1,4 +1,5 @@
 import type { Colors, Racer } from './racer'
+import { buildStegosaurus } from './stegosaurus/stegosaurus'
 import { buildTrex } from './trex/trex'
 import { buildTriceratops } from './triceratops/triceratops'
 
@@ -13,4 +14,5 @@ export interface RacerInfo {
 export const RACERS: RacerInfo[] = [
   { id: 'trex', name: 'T. rex', colors: { main: '#4c9a2a', dark: '#1f5a2c', belly: '#f0dc9c', car: '#e2481c' }, build: buildTrex },
   { id: 'triceratops', name: 'Triceratops', colors: { main: '#2f86c9', dark: '#173f86', belly: '#f3e3b4', car: '#f5a81c' }, build: buildTriceratops },
+  { id: 'stegosaurus', name: 'Stegosaurus', colors: { main: '#e08a2c', dark: '#7a3414', belly: '#f8e8ba', car: '#12a08f' }, build: buildStegosaurus },
 ]

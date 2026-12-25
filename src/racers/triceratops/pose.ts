@@ -1,12 +1,11 @@
-import type { Vector3 } from 'three'
 import type { Point } from '../../sculpt/fields'
-import { carried, middleJoint, pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
+import { plantLegs, type LegJoint } from '../parts/fourLegs'
+import { pitched, restingAt, SIDES, toVector, type BoneSpec, type Joints, type Side } from '../parts/rig'
 import { ease, pulse } from '../racer'
 import { ANKLE, ELBOW, FINGERS, HIP, KNEE, onHead, PALM, SHOULDER, SKULL, SOLE, TAIL_TIP, TOES, WRIST } from './body'
 
 type Middle = 'hips' | 'chest' | 'skull' | 'nose' | 'tail' | 'tailTip'
-type Paired = 'hip' | 'knee' | 'ankle' | 'sole' | 'toe' | 'shoulder' | 'elbow' | 'wrist' | 'palm' | 'finger'
-export type Joint = Middle | `${Side}-${Paired}`
+export type Joint = Middle | `${Side}-${LegJoint}`
 
 const MIDDLE: Record<Middle, Point> = {
   hips: [-0.58, 1.84, 0],
@@ -16,11 +15,11 @@ const MIDDLE: Record<Middle, Point> = {
   tail: [-1.4, 1.76, 0],
   tailTip: TAIL_TIP,
 }
-const PAIRED: Record<Paired, Point> = {
+const LEGS: Record<LegJoint, Point> = {
   hip: HIP, knee: KNEE, ankle: ANKLE, sole: SOLE, toe: TOES[1],
   shoulder: SHOULDER, elbow: ELBOW, wrist: WRIST, palm: PALM, finger: FINGERS[1],
 }
-export const REST: Joints<Joint> = restingAt(MIDDLE, PAIRED)
+export const REST: Joints<Joint> = restingAt(MIDDLE, LEGS)
 
 export const BONES: BoneSpec<Joint>[] = [
   ['hips', 'chest', 0.46], ['chest', 'skull', 0.34], ['skull', 'nose', 0.3], ['hips', 'tail', 0.32], ['tail', 'tailTip', 0.18],
@@ -56,7 +55,7 @@ export function pose(time: number, now: Charge): Joints<Joint> {
   const joints = { ...REST }
   bendSpine(joints, now, Math.sin(time * 1.9) * 0.012)
   swingTail(joints, now, Math.sin(time * 1.6) * 0.13)
-  for (const side of SIDES) plantLegs(joints, side)
+  plantLegs(REST, joints)
   return joints
 }
 
@@ -76,16 +75,4 @@ function swingTail(joints: Joints<Joint>, { back, ram, toss, shake }: Charge, sw
   const loose = sway * (1 - 0.8 * ram)
   joints.tail = pitched(REST.tail.clone().sub(REST.hips), lift).add(joints.hips).add(toVector([0, 0, loose * 0.5]))
   joints.tailTip = pitched(REST.tailTip.clone().sub(REST.tail), lift * 1.5 + shake * 0.12).add(joints.tail).add(toVector([0, 0, loose * 1.6]))
-}
-
-/** The feet stay in their pans. Elbows and knees bend to fit. */
-function plantLegs(joints: Joints<Joint>, side: Side): void {
-  const rest = (name: Paired): Vector3 => REST[`${side}-${name}`]
-  const bend = (top: Paired, middle: Paired, end: Paired) => {
-    const at = carried(REST, joints, rest(top), 'hips', 'chest')
-    joints[`${side}-${top}`] = at
-    joints[`${side}-${middle}`] = middleJoint(at, rest(end), [rest(top), rest(middle), rest(end)])
-  }
-  bend('hip', 'knee', 'ankle')
-  bend('shoulder', 'elbow', 'wrist')
 }

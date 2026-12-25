@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   Group,
   Matrix4,
+  Quaternion,
   Skeleton,
   SkinnedMesh,
   Vector3,
@@ -102,6 +103,9 @@ export const pitched = (v: Vector3, angle: number): Vector3 => v.clone().applyAx
 export const SIDES = ['left', 'right'] as const
 export type Side = (typeof SIDES)[number]
 
+/** `v` turned around the upright axis. Something that points back turns to the right if `angle` is positive. */
+export const yawed = (v: Vector3, angle: number): Vector3 => v.clone().applyAxisAngle(new Vector3(0, 1, 0), angle)
+
 /** All joints when standing still: the ones in the middle, and a left and a right one for each in `paired`, such as `left-knee`. */
 export const restingAt = <Middle extends string, Paired extends string>(middle: Record<Middle, Point>, paired: Record<Paired, Point>) =>
   Object.fromEntries([
@@ -109,12 +113,11 @@ export const restingAt = <Middle extends string, Paired extends string>(middle: 
     ...Object.entries<Point>(paired).flatMap(([name, at]) => both(at).map((p, i) => [`${SIDES[i]}-${name}`, toVector(p)])),
   ]) as Joints<Middle | `${Side}-${Paired}`>
 
-/** Where a point goes that is fixed to the bone between two joints, if the bone only turns up and down. */
+/** Where a point goes that is fixed to the bone between two joints. */
 export function carried<Name extends string>(rest: Joints<Name>, joints: Joints<Name>, point: Vector3, from: Name, to: Name): Vector3 {
-  const before = rest[to].clone().sub(rest[from])
-  const after = joints[to].clone().sub(joints[from])
-  const angle = Math.atan2(after.y, after.x) - Math.atan2(before.y, before.x)
-  return pitched(point.clone().sub(rest[from]), angle).add(joints[from])
+  const direction = (at: Joints<Name>) => at[to].clone().sub(at[from]).normalize()
+  const turn = new Quaternion().setFromUnitVectors(direction(rest), direction(joints))
+  return point.clone().sub(rest[from]).applyQuaternion(turn).add(joints[from])
 }
 
 /** Where the elbow or knee goes when the ends of a limb are at `a` and `b`. `rest` has the limb's three joints when standing still. */

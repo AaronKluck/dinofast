@@ -1,4 +1,5 @@
 import { ball, box, disc, egg, limb, melt, mirror, turned, type Field, type Point } from '../../sculpt/fields'
+import { spreadToes } from '../parts/feet'
 import { PAN } from './car'
 
 /** The size of the head. A real Triceratops had one of the biggest heads of all land animals, so this is not much more than 1. */
@@ -20,11 +21,9 @@ export const ELBOW: Point = [0.34, 1.38, PAN.z + 0.03]
 export const WRIST: Point = [0.51, 1.14, PAN.z + 0.01]
 export const PALM: Point = [PAN.front - 0.01, PAN.y + 0.075, PAN.z]
 
-/** Short round toes, spread around the front of each foot: four at the back, and three with hooves at the front. */
-const fan = ([x, , z]: Point, reach: number, angles: number[]): Point[] =>
-  angles.map((a) => [x + Math.cos(a) * reach, PAN.y + 0.055, z + Math.sin(a) * reach * 0.95])
-export const TOES = fan(SOLE, 0.165, [-0.95, -0.32, 0.32, 0.95])
-export const FINGERS = fan(PALM, 0.15, [-0.8, 0, 0.8])
+/** Four toes at the back, and three with hooves at the front. */
+export const TOES = spreadToes(SOLE, 0.165, [-0.95, -0.32, 0.32, 0.95])
+export const FINGERS = spreadToes(PALM, 0.15, [-0.8, 0, 0.8])
 
 export const body = (): Field => melt(0.1, trunk(), hindLeg(), foreLeg())
 

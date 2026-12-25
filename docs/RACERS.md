@@ -17,10 +17,14 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
 
 - Big heads, scaly striped skin, bright car paint. Real anatomy: correct toes, fingers, joints and posture.
 - The dino stands, sits or lies on the car and holds on to it. Its own legs never become axles.
-- Feet and hands stay where they are during the power. The body does the moving, so it needs a real pose and not only one moving part.
+- Feet and hands stay where they are on the car during the power. The body does the moving, so it needs a real pose and not only one moving part.
 - Being hit is funny, never scary: no blood, no injuries.
 - x is forward, y is up, the ground is at 0, and the car is about as long as the T. rex's.
 - Players mostly see racers from behind, so the back needs something to look at too.
+
+## Looking closely
+
+In the viewer's console, `viewer.hold()` stops time, `viewer.step(0.1)` moves it on by a tenth of a second, and `viewer.turn(yaw, pitch, zoom)` moves the camera. Every press of Power! picks the next target, for racers that aim: right, behind, left.
 
 ## Keeping it fast
 

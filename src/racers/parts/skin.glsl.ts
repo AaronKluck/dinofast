@@ -44,6 +44,9 @@ vec3 skin(vec3 p, vec3 n) {
 }
 `
 
+/** Writes a number for a shader, where 1 has to be 1.0. */
+export const glsl = (n: number): string => n.toFixed(3)
+
 /** `mouth` is a test for places that are inside the mouth. The light version paints its gaps between scales darker, as it has no real bumps. */
 export const skinColor = ({ mouth, marks = '' }: { mouth: string; marks?: string }, full: boolean): string => /* glsl */ `{
   vec3 p = vSpot, n = normalize(vOut);

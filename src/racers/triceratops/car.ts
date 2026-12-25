@@ -1,9 +1,10 @@
-import { Group, TorusGeometry, type BufferGeometry, type Color, type Object3D } from 'three'
+import { Group, type BufferGeometry, type Color, type Object3D } from 'three'
 import { box, either, egg as eggField, mirror, type Field, type Point } from '../../sculpt/fields'
 import { cylinders, engineBlock, exhaust } from '../parts/engine'
 import { carMaterials, tinted, type CarMaterials } from '../parts/materials'
 import { both, coil, crossbar, egg, join, lathe, pipe, place, rod, tint } from '../parts/shapes'
 import { addWheels, type Roll } from '../parts/wheels'
+import { BARK, log, rope } from '../parts/wood'
 import type { Axle } from '../racer'
 
 export const REAR: Axle = { x: -1.05, z: 0.98, r: 0.5, w: 0.4 }
@@ -49,7 +50,7 @@ export function buildCar(full: boolean): Car {
   join(group, use.paint, chassis(full), full)
   join(group, use.steel, [...axles(full), ...engineBlock(ENGINE, full)], full)
   join(group, use.chrome, [...cylinders(ENGINE, full), ...exhausts(full), ...struts(full)], full)
-  join(group, tinted(full, 0.85), log(full), full)
+  join(group, tinted(full, 0.85), ram(full), full)
   const springs = [PAN.back, PAN.front].map((x) => addSprings(group, x, use, full))
   const rolls = [REAR, FRONT].map((axle) => addWheels(group, axle, use, full))
   return {
@@ -113,18 +114,10 @@ function addSprings(to: Object3D, x: number, use: CarMaterials, full: boolean) {
 const exhausts = (full: boolean): BufferGeometry[] =>
   [-1, 1].flatMap((side) => exhaust([[-0.1, 0.6, 0.12 * side], [-0.25, 0.56, 0.2 * side], [-0.7, 0.6, 0.2 * side], [-1.15, 0.6, 0.3 * side], [PIPE_END[0], PIPE_END[1], PIPE_END[2] * side]], full))
 
-/** A tree trunk as a battering ram, tied on with rope. */
-function log(full: boolean): BufferGeometry[] {
+/** A tree trunk with the stump of a branch, tied on with rope. */
+function ram(full: boolean): BufferGeometry[] {
   const { x, y, r, half } = LOG
-  const along = (shape: BufferGeometry, z: number) => place(shape, [x, y, z], [Math.PI / 2, 0, 0])
-  const bark = lathe([[r * 0.94, -half], [r * 1.06, -half * 0.6], [r * 0.95, -0.1], [r * 1.04, half * 0.5], [r * 0.96, half]], full ? 22 : 9)
-  const end = () =>
-    tint(rod(r * 0.93, 0.012, full), '#d9a765', (a, _, c) => ['#8a5a2e', 0.5 + 0.5 * Math.sin((Math.hypot(a, c) / r) * 19)])
-  const loops = [-1, 1].flatMap((side) => [-0.035, 0, 0.035].map((by) => new TorusGeometry(r * 1.12, 0.021, full ? 8 : 3, full ? 24 : 9).translate(x, y, RAIL.z * side + by)))
-  return [
-    along(tint(bark, '#6b4426', (a, b, c) => ['#452a17', 0.5 + 0.5 * Math.sin(Math.atan2(a, c) * 9 + b * 5)]), 0),
-    ...[-1, 1].map((side) => along(end(), (half + 0.002) * side)),
-    place(tint(rod(0.04, 0.12, full), '#6b4426'), [x + 0.02, y + r + 0.03, 0.55], [0.4, 0, -0.2]),
-    ...loops.map((loop) => tint(loop, '#d8bd84')),
-  ]
+  const stump = place(tint(rod(0.04, 0.12, full), BARK), [0.02, r + 0.03, 0.55], [0.4, 0, -0.2])
+  const ropes = [-RAIL.z, RAIL.z].flatMap((z) => rope(r * 1.12, full).map((loop) => loop.translate(0, 0, z)))
+  return [...log(r, half, full), stump, ...ropes].map((part) => part.translate(x, y, 0))
 }
