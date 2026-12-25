@@ -43,7 +43,7 @@ export function buildStegosaurus(full: boolean): Racer {
   const lids = addFace(skull, full)
   const jaw = addJaw(skull, paint, full)
   const trail = new Trail(car.group)
-  const glow = new Glow(car.group, [REAR, FRONT], [bone])
+  const glow = new Glow([car.rubber], [bone])
   return {
     group: car.group,
     axles: [REAR, FRONT],

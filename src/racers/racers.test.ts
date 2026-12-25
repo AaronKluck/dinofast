@@ -1,4 +1,4 @@
-import { Box3, Mesh, type Group } from 'three'
+import { Box3, Mesh, MeshPhongMaterial, type Group } from 'three'
 import { describe, expect, it } from 'vitest'
 import { RACERS } from '.'
 
@@ -48,15 +48,16 @@ describe.each(RACERS)('$name', ({ build, colors }) => {
     expect(after.max.distanceTo(before.max)).toBeLessThan(0.02)
   })
 
-  it('glows on the ground around it only while its power is ready', () => {
-    const width = (ready: boolean) => {
+  it('has tires and other parts that glow only while its power is ready', () => {
+    const glowing = (ready: boolean) => {
       light.setReady(ready)
       for (let time = 0; time < 1; time += 0.05) light.live(time, 99)
-      return new Box3().setFromObject(light.group).max.z
+      return meshes(light.group).filter(({ material: m }) => m instanceof MeshPhongMaterial && m.emissive.b * m.emissiveIntensity > 0.1)
     }
-    const off = width(false)
-    expect(width(true)).toBeGreaterThan(off + 0.3)
-    expect(width(false)).toBeCloseTo(off, 5)
+    expect(glowing(false)).toHaveLength(0)
+    expect(glowing(true).filter((m) => m.geometry.hasAttribute('lit'))).toHaveLength(2)
+    expect(glowing(true).length).toBeGreaterThan(2)
+    expect(glowing(false)).toHaveLength(0)
   })
 
   it('takes colors and moves without errors', () => {

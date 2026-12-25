@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, type BufferGeometry, type Color, type Object3D } from 'three'
 import { egg as eggField, type Field, type Point } from '../../sculpt/fields'
 import { cylinders, engineBlock, exhaust } from '../parts/engine'
-import { carMaterials, tinted } from '../parts/materials'
+import { carMaterials, tinted, type Plain } from '../parts/materials'
 import { both, crossbar, egg, join, lathe, pipe, rod, tint } from '../parts/shapes'
 import { addWheels, type Roll } from '../parts/wheels'
 import { log, rope } from '../parts/wood'
@@ -31,6 +31,8 @@ export interface Car {
   /** Riders go in here, measured from the ground. It turns with the floor. */
   seat: Group
   paint: { color: Color }
+  /** The tires, which can glow. */
+  rubber: Plain
   roll: Roll
   /** Turns the floor. The back of it goes to the right if the angle is positive. */
   turn(angle: number): void
@@ -51,6 +53,7 @@ export function buildCar(full: boolean): Car {
     group,
     seat,
     paint: use.paint,
+    rubber: use.rubber,
     roll: (distance) => rolls.forEach((roll) => roll(distance)),
     turn(angle) {
       seat.rotation.y = angle

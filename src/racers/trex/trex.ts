@@ -34,7 +34,7 @@ export function buildTrex(full: boolean): Racer {
   const bone = plain(full, BONE, 0.32)
   const lids = addFace(head, bone, full)
   const jaw = addJaw(head, paint, bone, full)
-  const glow = new Glow(car.group, [REAR, FRONT], [bone], [scutes])
+  const glow = new Glow([car.rubber, scutes], [bone])
   return {
     group: car.group,
     axles: [REAR, FRONT],

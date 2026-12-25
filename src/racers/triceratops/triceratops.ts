@@ -29,7 +29,7 @@ export function buildTriceratops(full: boolean): Racer {
   const { lids, bone } = addHead(skull, paint, EVERYTHING, full)
   const jaw = addJaw(skull, paint, full)
   const burn = addFire(car.group, NOZZLE, full)
-  const glow = new Glow(car.group, [REAR, FRONT], [bone])
+  const glow = new Glow([car.rubber], [bone])
   return {
     group: car.group,
     axles: [REAR, FRONT],

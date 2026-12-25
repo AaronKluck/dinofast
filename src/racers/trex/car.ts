@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, type BufferGeometry, type Color } from 'three'
 import { box, either, mirror, type Field, type Point } from '../../sculpt/fields'
 import { cylinders, engineBlock, exhaust } from '../parts/engine'
-import { carMaterials } from '../parts/materials'
+import { carMaterials, type Plain } from '../parts/materials'
 import { aim, both, crossbar, egg, join, pipe, rod } from '../parts/shapes'
 import { addWheels, type Roll } from '../parts/wheels'
 import type { Axle } from '../racer'
@@ -30,6 +30,8 @@ export interface Car {
   /** The part of the wheelie that riders go in, measured from the ground again. */
   seat: Group
   paint: { color: Color }
+  /** The tires, which can glow. */
+  rubber: Plain
   roll: Roll
 }
 
@@ -43,7 +45,7 @@ export function buildCar(full: boolean): Car {
   join(seat, use.steel, [...rearAxle(full), ...plates(full), ...engineBlock(ENGINE, full)], full)
   join(seat, use.chrome, [frontAxle(full), ...cylinders(ENGINE, full), ...exhausts(full)], full)
   const rolls = [addWheels(group, REAR, use, full), addWheels(seat, FRONT, use, full)]
-  return { group, wheelie, seat, paint: use.paint, roll: (distance) => rolls.forEach((roll) => roll(distance)) }
+  return { group, wheelie, seat, paint: use.paint, rubber: use.rubber, roll: (distance) => rolls.forEach((roll) => roll(distance)) }
 }
 
 /** Two long rails from behind the rear axle up to the front one, tied together, with arms that hold the plates. */

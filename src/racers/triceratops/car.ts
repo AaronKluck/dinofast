@@ -1,7 +1,7 @@
 import { Group, type BufferGeometry, type Color, type Object3D } from 'three'
 import { box, either, egg as eggField, mirror, type Field, type Point } from '../../sculpt/fields'
 import { cylinders, engineBlock, exhaust } from '../parts/engine'
-import { carMaterials, tinted, type CarMaterials } from '../parts/materials'
+import { carMaterials, tinted, type CarMaterials, type Plain } from '../parts/materials'
 import { both, coil, crossbar, egg, join, lathe, pipe, place, rod, tint } from '../parts/shapes'
 import { addWheels, type Roll } from '../parts/wheels'
 import { BARK, log, rope } from '../parts/wood'
@@ -34,6 +34,8 @@ export interface Car {
   /** Riders go in here, measured from the ground. It pitches with the deck. */
   seat: Group
   paint: { color: Color }
+  /** The tires, which can glow. */
+  rubber: Plain
   roll: Roll
   /** Pitches the deck on its springs, front end up if positive. */
   tilt(angle: number): void
@@ -57,6 +59,7 @@ export function buildCar(full: boolean): Car {
     group,
     seat,
     paint: use.paint,
+    rubber: use.rubber,
     roll: (distance) => rolls.forEach((roll) => roll(distance)),
     tilt(angle) {
       deck.rotation.z = angle

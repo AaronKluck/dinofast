@@ -24,7 +24,7 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
 
 ## Showing that the power is ready
 
-Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setReady` and `live`. Its ring on the ground and its color are the same for all of them. Give it the parts that do the power, and at least one that can be seen from behind. In the viewer, the glow comes back four seconds after Power! is pressed.
+Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setReady` and `live`. The tires glow in the same color on all of them. Give it the parts that do the power as well. In the viewer, the glow comes back four seconds after Power! is pressed.
 
 ## Looking closely
 
