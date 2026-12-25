@@ -19,6 +19,12 @@ describe.each(RACERS)('$name', ({ build, colors }) => {
     expect(meshes(light.group).length).toBeLessThanOrEqual(30)
   })
 
+  it('is quick to build again, because copies share the slow parts', () => {
+    const start = performance.now()
+    build(true)
+    expect(performance.now() - start).toBeLessThan(150)
+  })
+
   it('stands on the ground and fits on the track', () => {
     light.live(0, 99)
     const { min, max } = new Box3().setFromObject(light.group)

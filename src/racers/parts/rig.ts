@@ -10,7 +10,6 @@ import {
   type Material,
   type Object3D,
 } from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { limb, type Field, type Point } from '../../sculpt/fields'
 
 export type Joints<Name extends string> = Record<Name, Vector3>
@@ -51,14 +50,28 @@ export class Rig<Name extends string> {
     }
   }
 
-  /** Adds something soft, which bends with all the bones near it. */
-  addSoft(material: Material, parts: BufferGeometry[], shadows: boolean): void {
-    const mesh = new SkinnedMesh(this.attach(mergeGeometries(parts)), material)
+  /** Adds something soft, which bends with all the bones near it. The shape must have been through `attach`. */
+  addSoft(material: Material, shape: BufferGeometry, shadows: boolean): void {
+    const mesh = new SkinnedMesh(shape, material)
     mesh.castShadow = mesh.receiveShadow = shadows
     // Its outline changes with the pose, so three.js cannot tell when it is out of view.
     mesh.frustumCulled = false
     this.to.add(mesh)
     mesh.bind(this.skeleton, new Matrix4())
+  }
+
+  /** Works out which four bones move each point, and how much. */
+  attach(shape: BufferGeometry): BufferGeometry {
+    const p = shape.getAttribute('position')
+    const [index, weight] = [new Uint16Array(p.count * 4), new Float32Array(p.count * 4)]
+    for (let i = 0; i < p.count; i++) {
+      const pulls = this.bones.map((b, n) => ({ n, pull: b.pull(p.getX(i), p.getY(i), p.getZ(i)) }))
+      const best = pulls.sort((a, b) => b.pull - a.pull).slice(0, 4)
+      const total = best.reduce((sum, b) => sum + b.pull, 0)
+      best.forEach((b, n) => ([index[i * 4 + n], weight[i * 4 + n]] = [b.n, b.pull / total]))
+    }
+    shape.setAttribute('skinIndex', new BufferAttribute(index, 4))
+    return shape.setAttribute('skinWeight', new BufferAttribute(weight, 4))
   }
 
   /** A group for hard things that follow one bone, such as teeth. Place them where they go when standing still. */
@@ -77,20 +90,6 @@ export class Rig<Name extends string> {
     bone.position.copy(a)
     this.to.add(bone)
     return { from, to, bone, rest: b.clone().sub(a).normalize(), pull: (x, y, z) => (thick / (distance(x, y, z) + 0.01)) ** 6 }
-  }
-
-  /** Works out which four bones move each point, and how much. */
-  private attach(shape: BufferGeometry): BufferGeometry {
-    const p = shape.getAttribute('position')
-    const [index, weight] = [new Uint16Array(p.count * 4), new Float32Array(p.count * 4)]
-    for (let i = 0; i < p.count; i++) {
-      const pulls = this.bones.map((b, n) => ({ n, pull: b.pull(p.getX(i), p.getY(i), p.getZ(i)) }))
-      const best = pulls.sort((a, b) => b.pull - a.pull).slice(0, 4)
-      const total = best.reduce((sum, b) => sum + b.pull, 0)
-      best.forEach((b, n) => ([index[i * 4 + n], weight[i * 4 + n]] = [b.n, b.pull / total]))
-    }
-    shape.setAttribute('skinIndex', new BufferAttribute(index, 4))
-    return shape.setAttribute('skinWeight', new BufferAttribute(weight, 4))
   }
 }
 
