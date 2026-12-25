@@ -18,7 +18,7 @@ export class Glow {
   /** Light turns pale parts white, so they take on its color as well. Do not change their colors after this. */
   constructor(
     private readonly dark: Plain[],
-    private readonly pale: Plain[],
+    private readonly pale: Plain[] = [],
   ) {
     this.plain = pale.map((part) => part.color.clone())
     for (const part of [...dark, ...pale]) part.emissive.copy(COLOR)

@@ -26,6 +26,10 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
 
 Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setReady` and `live`. The tires glow in the same color on all of them. Give it the parts that do the power as well. In the viewer, the glow comes back four seconds after Power! is pressed.
 
+## Flying
+
+The Pteranodon's `live` lifts everything inside its `group`, but never `group` itself, so shadows can stay on the ground. Its `height(sincePower)` says how high it is, for the viewer's camera and the race.
+
 ## Looking closely
 
 In the viewer's console, `viewer.hold()` stops time, `viewer.step(0.1)` moves it on by a tenth of a second, and `viewer.turn(yaw, pitch, zoom)` moves the camera. Every press of Power! picks the next target, for racers that aim: right, behind, left.
