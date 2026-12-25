@@ -26,6 +26,10 @@ A racer is a nearly correct dinosaur, a bit cartoony, riding a homemade car that
 
 Every racer makes a `Glow` (`src/racers/parts/glow.ts`) and calls it from `setReady` and `live`. The tires glow in the same color on all of them. Give it the parts that do the power as well. In the viewer, the glow comes back four seconds after Power! is pressed.
 
+## Leaving something on the road
+
+The Spinosaurus's splash leaves a puddle. It must stay where it fell while the car drives on, so it is not part of `group`. Instead, `leaves` says how to build it, and when and where it lands. The race and the viewer put it on the road.
+
 ## Flying
 
 The Pteranodon and the Velociraptor leave the ground. Their `live` lifts everything inside `group`, but never `group` itself, so shadows can stay on the ground. Their `height(sincePower)` says how high they are, for the viewer's camera and the race.

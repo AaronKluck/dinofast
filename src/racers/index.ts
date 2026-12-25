@@ -1,5 +1,6 @@
 import { buildPteranodon } from './pteranodon/pteranodon'
 import type { Colors, Racer } from './racer'
+import { buildSpinosaurus } from './spinosaurus/spinosaurus'
 import { buildStegosaurus } from './stegosaurus/stegosaurus'
 import { buildTrex } from './trex/trex'
 import { buildTriceratops } from './triceratops/triceratops'
@@ -19,4 +20,5 @@ export const RACERS: RacerInfo[] = [
   { id: 'stegosaurus', name: 'Stegosaurus', colors: { main: '#e08a2c', dark: '#7a3414', belly: '#f8e8ba', car: '#12a08f' }, build: buildStegosaurus },
   { id: 'pteranodon', name: 'Pteranodon', colors: { main: '#cf3b30', dark: '#5e1626', belly: '#f8dfae', car: '#2f5fd0' }, build: buildPteranodon },
   { id: 'velociraptor', name: 'Velociraptor', colors: { main: '#8a4fc9', dark: '#35195f', belly: '#f3dcc6', car: '#b4e02a' }, build: buildVelociraptor },
+  { id: 'spinosaurus', name: 'Spinosaurus', colors: { main: '#74889a', dark: '#26323f', belly: '#ece2c8', car: '#ff7420' }, build: buildSpinosaurus },
 ]
