@@ -27,23 +27,30 @@ const stages = new Map<string, Stage>()
 let showing: Stage
 let now = 0
 let powerAt = -9
+/** Where the target of the power is, for racers that aim: every press picks the next one. */
+const TARGETS = [-Math.PI / 2, Math.PI / 2, 0]
+let presses = 0
 
 buildMenu((choice) => {
   showing = stageFor(choice)
   showing.racer.setColors(choice.colors)
 })
-document.querySelector<HTMLButtonElement>('#power')!.onclick = () => (powerAt = now)
+document.querySelector<HTMLButtonElement>('#power')!.onclick = () => {
+  powerAt = now
+  presses++
+}
 document.body.classList.add('ready')
 
 let last = performance.now()
+let held = false
 renderer.setAnimationLoop((time) => {
-  step(Math.min(0.1, Math.max(0, (time - last) / 1000)))
+  if (!held) step(Math.min(0.1, Math.max(0, (time - last) / 1000)))
   last = time
 })
 
 function step(dt: number): void {
   now += dt
-  showing.racer.live(calm ? 0 : now, now - powerAt)
+  showing.racer.live(calm ? 0 : now, now - powerAt, TARGETS[presses % TARGETS.length])
   resize()
   turntable.update(now, picture.getBoundingClientRect(), canvas.getBoundingClientRect())
   renderer.render(showing.scene, turntable.camera)
@@ -75,5 +82,5 @@ function buildStage(racer: Racer, full: boolean): Stage {
   return { scene, racer }
 }
 
-/** For looking around from the console, where an unattended page hardly draws by itself. */
-Object.assign(window, { viewer: { step, turn: turntable.turn.bind(turntable), cost: () => cost.textContent } })
+/** For looking around from the console. After `hold()`, time only moves with `step`. */
+Object.assign(window, { viewer: { step, hold: (on = true) => (held = on), turn: turntable.turn.bind(turntable), cost: () => cost.textContent } })

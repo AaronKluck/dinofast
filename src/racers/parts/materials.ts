@@ -10,6 +10,13 @@ export function plain(full: boolean, color: string, roughness: number, metalness
   return new MeshPhongMaterial({ color: shown, shininess: (1 - roughness) * 110 + 2, specular: metalness ? '#d0d4da' : '#262626' })
 }
 
+/** For parts that each have their own color from `tint`, joined into one mesh. */
+export function tinted(full: boolean, roughness: number): Plain {
+  const material = plain(full, '#ffffff', roughness)
+  material.vertexColors = true
+  return material
+}
+
 /** What every car is made of. `paint` gets its color from the racer's colors. */
 export const carMaterials = (full: boolean) => ({
   paint: plain(full, '#ffffff', 0.32, 0.1),

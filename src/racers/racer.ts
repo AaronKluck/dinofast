@@ -11,8 +11,9 @@ export interface Racer {
   /**
    * Moves everything that moves by itself: breathing, tail, and the special power's animation.
    * `sincePower` is seconds since the power was used, and very large if it was not. Never moves `group` itself.
+   * `towards` is where the target is, for powers that need one: 0 is straight behind, and PI / 2 is to the right.
    */
-  live(time: number, sincePower: number): void
+  live(time: number, sincePower: number, towards?: number): void
 }
 
 /** A wheel's middle is at height r, and there is one on each side, z away from the center. */
