@@ -1,5 +1,5 @@
-import { NeutralToneMapping, PCFShadowMap, Scene, WebGLRenderer } from 'three'
-import type { Racer } from '../racers/racer'
+import { NeutralToneMapping, PCFShadowMap, Scene, WebGLRenderer, type Object3D } from 'three'
+import { pulse, type Racer } from '../racers/racer'
 import { addLight } from '../world/light'
 import { softShadow } from '../world/shadow'
 import { buildIsland } from './island'
@@ -10,6 +10,8 @@ import { Turntable } from './turntable'
 interface Stage {
   scene: Scene
   racer: Racer
+  /** What the power leaves on the road. */
+  leftover?: Object3D
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!
@@ -54,11 +56,20 @@ function step(dt: number): void {
   now += dt
   showing.racer.setReady(now - powerAt > RECHARGE)
   showing.racer.live(calm ? 0 : now, now - powerAt, TARGETS[presses % TARGETS.length])
+  showLeftover(showing, now - powerAt)
   resize()
   turntable.update(now, showing.racer.height?.(now - powerAt) ?? 0, picture.getBoundingClientRect(), canvas.getBoundingClientRect())
   renderer.render(showing.scene, turntable.camera)
   const { triangles, calls } = renderer.info.render
   cost.textContent = `${triangles.toLocaleString()} triangles, ${calls} draw calls`
+}
+
+/** It spreads out where it lands, and dries up before the power is ready again. */
+function showLeftover({ racer, leftover }: Stage, since: number): void {
+  if (!racer.leaves || !leftover) return
+  const size = pulse([racer.leaves.when, racer.leaves.when + 0.3], [RECHARGE - 0.6, RECHARGE], since)
+  leftover.visible = size > 0
+  leftover.scale.set(size, 1, size)
 }
 
 function resize(): void {
@@ -82,7 +93,11 @@ function buildStage(racer: Racer, full: boolean): Stage {
   addLight(scene, renderer, full)
   scene.add(racer.group, buildIsland(full))
   if (!full) scene.add(softShadow(racer.axles))
-  return { scene, racer }
+  const leftover = racer.leaves?.build()
+  // The island ends before the place where it would land behind a moving car.
+  leftover?.position.setX(-1.8)
+  if (leftover) scene.add(leftover)
+  return { scene, racer, leftover }
 }
 
 /** For looking around from the console. After `hold()`, time only moves with `step`. */

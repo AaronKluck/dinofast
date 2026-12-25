@@ -1,4 +1,4 @@
-import type { Group } from 'three'
+import type { Group, Object3D } from 'three'
 
 /** Any dino in its car. The race and the viewer only use what is here. x is forward, y is up, and the ground is at 0. */
 export interface Racer {
@@ -15,12 +15,22 @@ export interface Racer {
   roll(distance: number): void
   /** How far it is above the ground at a moment of its power, for racers that can fly. `live` puts it there. */
   height?(sincePower: number): number
+  /** Something that the power leaves on the road, for racers that do. The race or the viewer puts it there. */
+  leaves?: Leftover
   /**
    * Moves everything that moves by itself: breathing, tail, and the special power's animation.
    * `sincePower` is seconds since the power was used, and very large if it was not. Never moves `group` itself.
    * `towards` is where the target is, for powers that need one: 0 is straight behind, and PI / 2 is to the right.
    */
   live(time: number, sincePower: number, towards?: number): void
+}
+
+/** Such as a puddle. It lies on the ground around its own middle. */
+export interface Leftover {
+  build(): Object3D
+  /** When it gets there, in seconds since the power was used, and how far from the middle of the car that is. */
+  when: number
+  x: number
 }
 
 /** A wheel's middle is at height r, and there is one on each side, z away from the center. */
