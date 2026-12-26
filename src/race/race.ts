@@ -42,10 +42,11 @@ export class Race {
   constructor(
     private readonly renderer: WebGLRenderer,
     detail: Detail,
+    pictures: string[],
   ) {
     this.setting = new Setting(renderer, detail)
     this.cast = new Cast(this.setting.scene, detail)
-    this.menu = new Menu(renderer, detail.racers, () => this.showOff(), () => this.travel())
+    this.menu = new Menu(pictures, () => this.showOff(), () => this.travel())
     this.travel()
     this.controls = new Controls(renderer.domElement, hud.power, () => this.usePower())
     hud.go.onclick = hud.again.onclick = () => this.begin()

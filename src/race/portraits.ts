@@ -6,8 +6,8 @@ import { SURFACES } from './course/surfaces'
 
 const SIZE = 256
 
-/** A picture of every racer, in the order of `RACERS`, for buttons. Changes the size of the renderer. */
-export function takePortraits(renderer: WebGLRenderer, full: boolean): string[] {
+/** Makes a picture of every racer, in the order of `RACERS`, for buttons. That is slow, so `show` gets each one as soon as it is there. Changes the size of the renderer. */
+export async function takePortraits(renderer: WebGLRenderer, full: boolean, show: (picture: string, index: number) => Promise<void>): Promise<string[]> {
   const scene = new Scene()
   scene.background = new Color('#d9efc9')
   // Nothing is far enough away to fade, but with the same fog as the race, the graphics card has less to prepare.
@@ -17,7 +17,11 @@ export function takePortraits(renderer: WebGLRenderer, full: boolean): string[] 
   camera.position.set(5.6, 3.1, 4)
   camera.lookAt(0.45, 1.75, 0)
   renderer.setSize(SIZE, SIZE, false)
-  const pictures = RACERS.map((racer) => takePortrait(renderer, scene, camera, racer, full))
+  const pictures: string[] = []
+  for (const racer of RACERS) {
+    pictures.push(takePortrait(renderer, scene, camera, racer, full))
+    await show(pictures.at(-1)!, pictures.length - 1)
+  }
   sun.dispose()
   return pictures
 }
