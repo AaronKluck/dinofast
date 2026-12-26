@@ -1,6 +1,5 @@
 import { ON_HEAD } from '../pounce'
-import { PUDDLE } from '../splash'
-import { BARK, BELLOW, GROAN, ROAR, RUMBLE, SCREECH, SNARL, SNORT } from './calls'
+import { BELLOW, GROAN, ROAR, RUMBLE, SCREECH, SHRIEK, YELPS } from './calls'
 import type { Moment } from './ears'
 import type { Part, Sound } from './synth'
 
@@ -21,40 +20,20 @@ const SPLASH: Part[] = [
 
 /** What each dino's power sounds like, by the `id` of the racer. The moments match the animations. */
 const POWERS: Record<string, Sound> = {
-  /** A roar, and jaws that snap in the middle of it. */
-  trex: [
-    { call: ROAR, loud: 1 },
-    { wave: 'noise', pitch: [2600, 900], lasts: 0.09, loud: 1.1, at: 0.52 },
-    { wave: 'square', pitch: [240, 90], lasts: 0.1, loud: 0.45, at: 0.52, dull: 1500 },
-  ],
-  /** Then hooves. */
-  triceratops: [
-    { call: SNORT, loud: 0.8 },
-    { call: BELLOW, loud: 0.9, at: 0.26 },
-    ...often([0.55, 0.71, 0.85, 1.0, 1.14, 1.3, 1.45, 1.6, 1.76, 1.92], { wave: 'triangle', pitch: [190, 75], lasts: 0.1, loud: 0.42 }),
-  ],
-  /** The tail swishes through the air. */
-  stegosaurus: [
-    { call: GROAN, loud: 0.85 },
-    { wave: 'noise', pitch: [350, 2300, 600], lasts: 0.42, loud: 1.2, swell: 0.18, narrow: 1.8 },
-  ],
+  trex: [{ call: ROAR, loud: 1.3 }],
+  triceratops: [{ call: BELLOW, loud: 1.1 }],
+  stegosaurus: [{ call: GROAN, loud: 1.8 }],
   /** Then wings. */
   pteranodon: [
-    { call: SCREECH, loud: 1.1 },
+    { call: SCREECH, loud: 1 },
     ...often([0.45, 0.95, 1.5, 2.1], { wave: 'noise', pitch: [320, 950, 300], lasts: 0.34, loud: 1, swell: 0.14, narrow: 1.4 }),
   ],
-  /** He barks as he gets ready, and shrieks as he jumps off a head. */
+  /** He yelps as he gets ready, and shrieks as he jumps off a head. */
   velociraptor: [
-    { call: BARK, loud: 0.7 },
-    { call: BARK, loud: 0.8, at: 0.21 },
-    { call: SNARL, loud: 0.8, at: ON_HEAD[1] - 0.1 },
+    { call: YELPS, loud: 0.9 },
+    { call: SHRIEK, loud: 0.9, at: ON_HEAD[1] - 0.1 },
   ],
-  /** He takes water in, and then it lands. */
-  spinosaurus: [
-    { call: RUMBLE, loud: 1 },
-    { wave: 'noise', pitch: [500, 1900], lasts: 0.5, loud: 0.5, at: 0.38, swell: 0.15 },
-    ...SPLASH.map((part) => ({ ...part, at: (part.at ?? 0) + PUDDLE.when })),
-  ],
+  spinosaurus: [{ call: RUMBLE, loud: 1.3 }],
 }
 
 type Other = 'light' | 'go' | 'win' | 'finish' | 'click'

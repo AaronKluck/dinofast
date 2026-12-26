@@ -1,5 +1,3 @@
-import { RATE, voice, type Call } from './voice'
-
 /** One layer of a sound. Times are in seconds, and pitches in Hertz. */
 export interface Part {
   wave: OscillatorType | 'noise'
@@ -20,9 +18,10 @@ export interface Part {
   narrow?: number
 }
 
-/** The voice of an animal, as a layer of a sound. */
+/** The recorded voice of an animal, as a layer of a sound. */
 export interface Cry {
-  call: Call
+  /** The recording, as a `data:` address. */
+  call: string
   loud: number
   at?: number
 }
@@ -41,29 +40,30 @@ export function noise(audio: BaseAudioContext): AudioBuffer {
   return hiss
 }
 
-/** Calls take a moment to make, so that happens only once for each. */
-const calls = new Map<Call, AudioBuffer>()
-export function prepare(call: Call): AudioBuffer {
-  const known = calls.get(call)
-  if (known) return known
-  const samples = voice(call)
-  const buffer = new AudioBuffer({ length: samples.length, sampleRate: RATE })
-  buffer.copyToChannel(samples, 0)
-  calls.set(call, buffer)
-  return buffer
+/** Recordings take a moment to unpack, so that happens only once for each. */
+const calls = new Map<string, Promise<AudioBuffer>>()
+export function prepare(audio: BaseAudioContext, call: string): Promise<AudioBuffer> {
+  const known = calls.get(call) ?? audio.decodeAudioData(unpack(call))
+  calls.set(call, known)
+  return known
+}
+
+function unpack(address: string): ArrayBuffer {
+  return Uint8Array.from(atob(address.slice(address.indexOf(',') + 1)), (letter) => letter.charCodeAt(0)).buffer
 }
 
 /** Plays all layers of a sound. */
 export function play(audio: BaseAudioContext, to: AudioNode, sound: Sound, when = audio.currentTime): void {
   for (const layer of sound) {
     const start = when + (layer.at ?? 0)
-    if ('call' in layer) playCry(audio, to, layer, start)
+    if ('call' in layer) void playCry(audio, to, layer, start)
     else playPart(audio, to, layer, start)
   }
 }
 
-function playCry(audio: BaseAudioContext, to: AudioNode, { call, loud }: Cry, start: number): void {
-  const source = new AudioBufferSourceNode(audio, { buffer: prepare(call) })
+/** A call that is not unpacked yet starts a little late. */
+async function playCry(audio: BaseAudioContext, to: AudioNode, { call, loud }: Cry, start: number): Promise<void> {
+  const source = new AudioBufferSourceNode(audio, { buffer: await prepare(audio, call) })
   source.connect(new GainNode(audio, { gain: loud })).connect(to)
   source.start(start)
 }

@@ -63,8 +63,7 @@ export class Speaker {
     const out = new GainNode(audio, { gain: this.off ? 0 : LOUD })
     // Keeps many sounds at once from getting too loud.
     out.connect(new DynamicsCompressorNode(audio, { threshold: -16, ratio: 6 })).connect(audio.destination)
-    // One at a time, so that the picture does not stop.
-    Object.values(CALLS).forEach((call, i) => setTimeout(() => prepare(call), 150 * i))
+    for (const call of Object.values(CALLS)) void prepare(audio, call)
     return { audio, out, own: new Engine(audio, out), other: new Engine(audio, out) }
   }
 }
