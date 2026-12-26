@@ -21,5 +21,7 @@ const oneFile: Plugin = {
 /** `vite build` makes the game, and `vite build --mode viewer` makes the page for looking at racers. */
 export default defineConfig(({ mode }) => ({
   plugins: [oneFile],
+  // The page does not have to be at the top of its site.
+  base: './',
   build: { chunkSizeWarningLimit: 2000, emptyOutDir: false, rollupOptions: { input: mode === 'viewer' ? 'viewer.html' : 'index.html' } },
 }))
