@@ -120,7 +120,7 @@ export function buildLandmarks(course: Course, full: boolean): Group {
     const near = shapes.filter(({ distance }) => distance >= from && distance < from + STRETCH)
     if (near.length) group.add(new Mesh(mergeGeometries(near.map(({ shape }) => shape)), material))
   }
-  for (const mesh of group.children) mesh.receiveShadow = full
+  for (const mesh of group.children) mesh.receiveShadow = true
   return group
 }
 

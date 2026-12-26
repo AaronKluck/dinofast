@@ -1,5 +1,6 @@
 import type { Object3D, Vector3 } from 'three'
 import { RACERS, type RacerInfo } from '../racers'
+import type { Detail } from '../world/detail'
 import { dice } from '../world/random'
 import { Actor, ducking } from './actor'
 import type { Entrant, Field } from './field'
@@ -30,8 +31,8 @@ const trail = ({ depth, sinceSkid, sinceBurn }: Entrant): keyof Wheels =>
 export class Cast {
   private readonly actors: Map<RacerInfo, Actor>
 
-  constructor(scene: Object3D, full: boolean) {
-    this.actors = new Map(RACERS.map((racer) => [racer, new Actor(scene, racer, full)]))
+  constructor(scene: Object3D, detail: Detail) {
+    this.actors = new Map(RACERS.map((racer) => [racer, new Actor(scene, racer, detail)]))
   }
 
   /** Shows the cars where they are in the field. `racers` is in the same order. */

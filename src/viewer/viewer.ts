@@ -1,5 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, Scene, WebGLRenderer, type Object3D } from 'three'
 import { pulse, type Racer } from '../racers/racer'
+import { all } from '../world/detail'
 import { addLight } from '../world/light'
 import { softShadow } from '../world/shadow'
 import { buildIsland } from './island'
@@ -94,7 +95,7 @@ function stageFor({ racer: info, full }: Choice): Stage {
 
 function buildStage(racer: Racer, full: boolean): Stage {
   const scene = new Scene()
-  addLight(scene, renderer, full)
+  addLight(scene, renderer, all(full))
   scene.add(racer.group, buildIsland(full))
   if (!full) scene.add(softShadow(racer.axles))
   const leftover = racer.leaves?.build()

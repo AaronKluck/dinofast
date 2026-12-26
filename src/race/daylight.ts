@@ -1,4 +1,5 @@
 import { Fog, NeutralToneMapping, PCFShadowMap, type DirectionalLight, type Scene, type Vector3, type WebGLRenderer } from 'three'
+import type { Detail } from '../world/detail'
 import { addLight } from '../world/light'
 import { SURFACES } from './course/surfaces'
 
@@ -8,12 +9,12 @@ export class Daylight {
   private readonly offset: Vector3
   private readonly fog = new Fog(SURFACES.jungle.haze, 45, 230)
 
-  constructor(scene: Scene, renderer: WebGLRenderer, full: boolean) {
-    renderer.shadowMap.enabled = full
+  constructor(scene: Scene, renderer: WebGLRenderer, detail: Detail) {
+    renderer.shadowMap.enabled = detail.shadows
     renderer.shadowMap.type = PCFShadowMap
     renderer.toneMapping = NeutralToneMapping
     scene.fog = this.fog
-    this.sun = addLight(scene, renderer, full, 11)
+    this.sun = addLight(scene, renderer, detail, 11)
     this.offset = this.sun.position.clone()
   }
 

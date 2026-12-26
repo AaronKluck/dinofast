@@ -1,4 +1,5 @@
 import { Scene, type WebGLRenderer } from 'three'
+import type { Detail } from '../world/detail'
 import type { Wheels } from './cast'
 import { buildCourse, type Surroundings } from './course/course'
 import { SURFACES } from './course/surfaces'
@@ -17,16 +18,16 @@ export class Setting {
 
   constructor(
     private readonly renderer: WebGLRenderer,
-    private readonly full: boolean,
+    private readonly detail: Detail,
   ) {
-    this.daylight = new Daylight(this.scene, renderer, full)
+    this.daylight = new Daylight(this.scene, renderer, detail)
     for (const { mesh } of Object.values(this.dust)) this.scene.add(mesh)
   }
 
   /** Shows this course, and none of the others. */
   travel(course: Course): void {
     if (this.here) this.scene.remove(this.here.group)
-    this.here = this.built.get(course) ?? buildCourse(course, this.renderer, this.full)
+    this.here = this.built.get(course) ?? buildCourse(course, this.renderer, this.detail.scenery)
     this.scene.add(this.here.group)
     this.built.set(course, this.here)
     this.daylight.setHaze(SURFACES[course.id].haze)

@@ -31,7 +31,7 @@ export function buildRamps({ ramps }: Lava, track: Track, full: boolean): Group 
   const each = (shape: () => BufferGeometry) => mergeGeometries(ramps.map(({ lip, side }) => onRoad(shape().translate(-RAMP.long / 2, 0, 0), track, lip, side)))
   const top = new Mesh(each(slope), matte(full, '#ffffff', paintArrows()))
   const sides = new Mesh(each(frame), matte(full, '#6e4a2c'))
-  for (const mesh of [top, sides]) mesh.receiveShadow = full
+  for (const mesh of [top, sides]) mesh.receiveShadow = true
   return new Group().add(top, sides)
 }
 

@@ -7,7 +7,7 @@ import { paintTexture, stretched } from './textures'
 /** A checkered line on the road. */
 export function buildLine(track: Track, full: boolean): Mesh {
   const line = new Mesh(new PlaneGeometry(3, ROAD * 2).rotateX(-Math.PI / 2).translate(0, 0.05, 0), matte(full, '#ffffff', stretched(checks(), 1, 4)))
-  line.receiveShadow = full
+  line.receiveShadow = true
   return atStart(line, track)
 }
 

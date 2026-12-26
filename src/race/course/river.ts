@@ -22,7 +22,7 @@ const BRIDGE = { wide: 4.6, long: HALF * 2 + 3.4, plank: 0.72 }
 export function buildRiver(water: Water, track: Track, full: boolean): Group {
   const bridges = painted(full, [[mergeGeometries(water.fords.map((ford) => bridge(ford, track))), '#d9a05a'], [mergeGeometries(water.fords.map((ford) => rails(ford, track))), '#f6efdf']])
   const wood = new Mesh(bridges.shape, bridges.material)
-  wood.receiveShadow = full
+  wood.receiveShadow = true
   return new Group().add(buildWater(water, full), buildPuddles(water, track, full), wood, buildStones(water.stream, track, '#8d9a98', full))
 }
 
@@ -32,7 +32,7 @@ function buildWater({ stream }: Water, full: boolean): Mesh {
   const material = Object.assign(matte(full, '#ffffff'), { emissiveMap: foam }, full && { roughness: 0.4 })
   material.emissive.set('#a8dcee')
   const mesh = buildFlow(stream, ACROSS, HEIGHT, material, foam, 0.32)
-  mesh.receiveShadow = full
+  mesh.receiveShadow = true
   // Over the marks on the ground, and below the shadows of trees.
   mesh.renderOrder = -0.45
   return mesh

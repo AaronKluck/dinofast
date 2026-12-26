@@ -79,6 +79,6 @@ export function buildStones({ paths }: Stream, track: Track, color: string, full
     return inStream || away < WALL + 0.6 || away > 40 ? [] : [{ ...spot, distance, turn, size: 0.25 + random() * 0.6, color: vary(new Color(color), random) }]
   })
   const stones = copies({ shape: rock(1.6, random), material: matte(full, '#ffffff') }, places)
-  stones.receiveShadow = full
+  stones.receiveShadow = true
   return stones
 }

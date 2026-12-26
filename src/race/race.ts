@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'three'
 import type { RacerInfo } from '../racers'
+import type { Detail } from '../world/detail'
 import { Cast, lineUp } from './cast'
 import { ChaseCamera } from './chase'
 import { Controls } from './controls'
@@ -40,11 +41,11 @@ export class Race {
 
   constructor(
     private readonly renderer: WebGLRenderer,
-    full: boolean,
+    detail: Detail,
   ) {
-    this.setting = new Setting(renderer, full)
-    this.cast = new Cast(this.setting.scene, full)
-    this.menu = new Menu(renderer, full, () => this.showOff(), () => this.travel())
+    this.setting = new Setting(renderer, detail)
+    this.cast = new Cast(this.setting.scene, detail)
+    this.menu = new Menu(renderer, detail.racers, () => this.showOff(), () => this.travel())
     this.travel()
     this.controls = new Controls(renderer.domElement, hud.power, () => this.usePower())
     hud.go.onclick = hud.again.onclick = () => this.begin()

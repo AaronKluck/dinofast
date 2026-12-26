@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Vector3, type Object3D } from 'three'
 import type { RacerInfo } from '../racers'
 import { ease, type Racer } from '../racers/racer'
+import type { Detail } from '../world/detail'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
@@ -25,13 +26,14 @@ export class Actor {
   private readonly racer: Racer
   private readonly spill?: Spill
 
-  constructor(to: Object3D, info: RacerInfo, full: boolean) {
-    this.racer = info.build(full)
+  constructor(to: Object3D, info: RacerInfo, { racers, shadows }: Detail) {
+    this.racer = info.build(racers)
     this.racer.setColors(info.colors)
     this.lifted.add(this.racer.group, this.stars)
     this.rider.add(this.lifted)
     this.rider.rotation.order = 'YXZ'
-    if (!full) this.rider.add(softShadow(this.racer.axles))
+    if (shadows) castShadows(this.racer.group)
+    else this.rider.add(softShadow(this.racer.axles))
     to.add(this.rider)
     if (this.racer.leaves) this.spill = new Spill(to, this.racer.leaves)
   }
@@ -96,6 +98,13 @@ export class Actor {
     // Two whole turns, quick at first.
     this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + fishtail + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
   }
+}
+
+/** Everything solid throws a shadow. */
+function castShadows(group: Group): void {
+  group.traverse((part) => {
+    if (part instanceof Mesh && !part.material.transparent) part.castShadow = true
+  })
 }
 
 /** Quick little hops on burning wheels, each lower than the one before. */

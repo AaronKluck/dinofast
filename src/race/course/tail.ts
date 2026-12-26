@@ -93,7 +93,7 @@ export class Tail {
     material.vertexColors = true
     this.skin = new Mesh(this.buildSkin(colors), material)
     this.skin.frustumCulled = false
-    this.skin.receiveShadow = full
+    this.skin.receiveShadow = true
     this.shadow = new Mesh(dent().translate(0, 0.012, 0), new MeshBasicMaterial({ color: '#140c1c', alphaMap: soft(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }))
     this.shadow.renderOrder = -0.38
     this.group.add(this.skin, this.shadow)

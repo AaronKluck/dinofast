@@ -23,7 +23,7 @@ export function buildRoad(course: Course, full: boolean): Group {
   surface.vertexColors = true
   const strip = new Mesh(ribbon(track, LANES, 0.03, () => true, tone()), withGlow(surface, id, full))
   const curbs = new Mesh(mergeGeometries([-1, 1].map((side) => buildCurb(course, side))), matte(full, '#ffffff', stripes(curb)))
-  for (const mesh of [strip, curbs]) mesh.receiveShadow = full
+  for (const mesh of [strip, curbs]) mesh.receiveShadow = true
   return new Group().add(strip, curbs)
 }
 

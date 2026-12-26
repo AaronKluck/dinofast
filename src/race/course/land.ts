@@ -28,7 +28,7 @@ export function buildLand(biome: Biome, full: boolean): Mesh {
   const material = matte(full, '#ffffff', paintSurface(SURFACES[biome].land, full))
   material.vertexColors = true
   const mesh = new Mesh(flat.build(), withGlow(material, biome, full))
-  mesh.receiveShadow = full
+  mesh.receiveShadow = true
   return mesh
 }
 

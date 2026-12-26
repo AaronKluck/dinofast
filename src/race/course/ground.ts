@@ -43,7 +43,7 @@ export function buildGround(course: Course, full: boolean): Mesh {
   for (const print of prints) press(flat, track, print)
   const material = Object.assign(matte(full, '#ffffff', stampSheet(full)), { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })
   const mesh = new Mesh(flat.build(), material)
-  mesh.receiveShadow = full
+  mesh.receiveShadow = true
   mesh.renderOrder = -0.5
   return mesh
 }

@@ -31,7 +31,7 @@ export function buildGiants({ all }: Giants, track: Track, full: boolean): Mesh 
   const material = matte(full, '#ffffff')
   material.vertexColors = true
   const mesh = new Mesh(mergeGeometries(all.map((giant, i) => facing(mergeGeometries([paint(shape.clone(), COLORS[i]), ...details(full)]), track, giant))), material)
-  mesh.receiveShadow = full
+  mesh.receiveShadow = true
   return mesh
 }
 
