@@ -7,6 +7,8 @@ import type { Hazard } from './stream'
 import type { Track } from './track'
 
 export const LAPS = 3
+/** Seconds from the first light to green. */
+export const COUNTDOWN = 3
 
 /** Where the cars wait at the start. */
 export const SLOTS: [behind: number, side: number][] = [[5, -2.8], [5, 2.8], [12, -2.8], [12, 2.8], [19, 0]]
@@ -52,7 +54,7 @@ export class Field {
 
   /** One rival for each pace. The seed decides what the rivals do. `powers` is in the same order, with the player's last. */
   constructor(
-    private readonly track: Track,
+    readonly track: Track,
     paces: number[],
     seed = 1,
     powers: Power[] = [],

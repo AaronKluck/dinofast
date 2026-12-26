@@ -1,8 +1,5 @@
-import { LAPS, type Field } from './field'
+import { COUNTDOWN, LAPS, type Field } from './field'
 import { pictureOf } from './picker'
-
-/** Seconds from the first light to green. */
-export const COUNTDOWN = 3
 
 const find = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
 
@@ -19,6 +16,31 @@ export const hud = {
   /** The button that goes back to the picker shows a few of the dinos. */
   pictures(pictures: string[]): void {
     this.dinos.append(...pictures.slice(0, 3).map(pictureOf))
+  },
+
+  /** The buttons that go back to the start screen: one during a race, and one after it. The Esc key does the same. */
+  leaving(leave: () => void): void {
+    this.dinos.onclick = find('home').onclick = leave
+    addEventListener('keydown', ({ key }) => {
+      if (key === 'Escape' && document.body.dataset.stage !== 'start') leave()
+    })
+  },
+
+  /** The button that turns sounds off and on. The M key does the same. */
+  muting(speaker: { muted: boolean }): void {
+    const button = find('mute')
+    const show = () => button.setAttribute('aria-pressed', String(speaker.muted))
+    const toggle = () => {
+      speaker.muted = !speaker.muted
+      show()
+      // Or the space bar would press it again, instead of using the power.
+      button.blur()
+    }
+    button.onclick = toggle
+    addEventListener('keydown', ({ key, repeat }) => {
+      if (key === 'm' && !repeat) toggle()
+    })
+    show()
   },
 
   /** A picture for the button of a course. */

@@ -4,12 +4,13 @@ import { Cast, lineUp } from './cast'
 import { ChaseCamera } from './chase'
 import { Controls } from './controls'
 import { losses, paces, remember } from './difficulty'
-import { Field, type Entrant } from './field'
-import { COUNTDOWN, hud } from './hud'
+import { COUNTDOWN, Field, type Entrant } from './field'
+import { hud } from './hud'
 import { Menu } from './menu'
 import { begin } from './power'
 import { POWERS } from './powers'
 import { Setting } from './setting'
+import { Soundtrack } from './sound/soundtrack'
 import type { Track } from './track'
 
 /** The rules always move by this much, so that a race is the same on fast and slow devices. */
@@ -28,6 +29,7 @@ export class Race {
   private readonly setting: Setting
   private readonly cast: Cast
   private readonly menu: Menu
+  private readonly sound = new Soundtrack()
   private field!: Field
   /** Who drives each car in the field. The player is last. */
   private racers: RacerInfo[] = []
@@ -46,12 +48,13 @@ export class Race {
     this.travel()
     this.controls = new Controls(renderer.domElement, hud.power, () => this.usePower())
     hud.go.onclick = hud.again.onclick = () => this.begin()
-    hud.dinos.onclick = () => this.choose()
+    hud.leaving(() => this.choose())
     hud.next.onclick = () => this.goOn()
+    hud.muting(this.sound.speaker)
     this.setStage('start')
   }
 
-  /** Goes back to picking a dino. */
+  /** Goes back to picking a dino and a course. A race that was left does not count as lost. */
   choose(): void {
     this.field = this.newField()
     this.setStage('start')
@@ -78,7 +81,9 @@ export class Race {
     for (; this.unspent >= TICK; this.unspent -= TICK) this.tick()
     this.showCars(dt)
     hud.race(this.field, this.lap, this.sinceGo, this.stage === 'race' ? this.controls.steer : 0)
-    const { car } = this.field.player
+    const { field, racers, stage, sinceGo } = this
+    this.sound.update({ field, racers, stage, sinceGo })
+    const { car } = field.player
     const height = this.cast.height(this.menu.dinos.chosen, this.field.player)
     if (this.stage === 'start') this.chase.admire(this.track, car, height, aspect, this.time)
     else this.chase.follow(this.track, car, height, aspect, dt)
