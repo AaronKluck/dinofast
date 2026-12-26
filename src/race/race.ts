@@ -107,7 +107,7 @@ export class Race {
   private newField(): Field {
     const [rivals, seed] = [paces(losses()), Math.floor(Math.random() * 1000)]
     this.racers = lineUp(this.menu.dinos.chosen, rivals.length, seed)
-    return new Field(this.track, rivals, seed, this.racers.map(({ id }) => POWERS[id]), this.menu.courses.chosen.water)
+    return new Field(this.track, rivals, seed, this.racers.map(({ id }) => POWERS[id]), this.menu.courses.chosen.hazard)
   }
 
   /** Goes to the chosen course. */

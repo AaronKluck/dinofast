@@ -6,12 +6,13 @@ import { Field } from './field'
 import { isSkidding, type Power } from './power'
 import { CHOMP, GLIDE } from './powers'
 import { SPLASH } from './splash'
+import { HALF } from './stream'
 import { ROAD, WALL } from './track'
-import { HALF, type Water } from './water'
+import type { Water } from './water'
 
 const DT = 1 / 60
-const { track, water: maybe } = COURSES.find(({ water }) => water)!
-const water = maybe as Water
+const { track, hazard } = COURSES.find(({ id }) => id === 'river')!
+const water = hazard as Water
 
 /** The only car drives in a lane, from `back` units before a place to a bit after it. Returns how it went. */
 function drivePast(distance: number, lane: number, power: Power = CHOMP, back = 14) {
@@ -41,7 +42,7 @@ describe('the river', () => {
   it('stays away from the rest of the road', () => {
     for (let d = 0; d < track.length; d++) {
       const { x, z } = track.at(d)
-      if (!water.fordNear(d, 16)) expect(water.away(x, z)).toBeGreaterThan(WALL + HALF)
+      if (!water.stream.crosses(d, 16)) expect(water.stream.away(x, z)).toBeGreaterThan(WALL + HALF)
     }
   })
 
@@ -73,7 +74,7 @@ describe('puddles', () => {
   it('leave room to drive past', () => {
     for (const { distance, side } of water.puddles) {
       expect(Math.abs(side)).toBeLessThan(ROAD - 2)
-      expect(drivePast(distance, water.dryLane({ distance: distance - 14, side })!).skidded).toBe(false)
+      expect(drivePast(distance, water.safeLane({ distance: distance - 14, side })!).skidded).toBe(false)
     }
   })
 
@@ -84,10 +85,10 @@ describe('puddles', () => {
   })
 
   it('are not at the fords', () => {
-    for (const { distance } of water.puddles) expect(water.fordNear(distance, 20)).toBeUndefined()
+    for (const { distance } of water.puddles) expect(water.stream.crosses(distance, 20)).toBe(false)
   })
 })
 
 it('shows a careful driver the way over every bridge', () => {
-  for (const { distance, bridge } of water.fords) expect(water.dryLane({ distance: distance - 20, side: 0 })).toBe(bridge)
+  for (const { distance, bridge } of water.fords) expect(water.safeLane({ distance: distance - 20, side: 0 })).toBe(bridge)
 })

@@ -15,9 +15,10 @@ interface Look {
 }
 
 export const DIRT: Look = { color: '#e3bd8a', opacity: 0.28, high: 0.8, size: 1, wide: 0.6, each: 1 }
+export const SMOKE: Look = { color: '#2c2226', opacity: 0.42, high: 2.4, size: 1.2, wide: 0.7, each: 1 }
 export const SPRAY: Look = { color: '#d8f1fb', opacity: 0.6, high: 1.6, size: 0.42, wide: 1.5, each: 3 }
 
-/** Puffs of dirt or drops of water behind the wheels. */
+/** Puffs of dirt or smoke, or drops of water, behind the wheels. */
 export class Dust {
   readonly mesh: InstancedMesh<IcosahedronGeometry, MeshBasicMaterial>
   private readonly puffs = Array.from({ length: COUNT }, () => ({ at: new Vector3(), age: LIFE }))

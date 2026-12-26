@@ -4,17 +4,17 @@ import { matte } from '../../world/light'
 import { fern, rock } from '../../world/plants'
 import { dice } from '../../world/random'
 import type { Course } from '../courses'
-import { HALF } from '../water'
+import { HALF } from '../stream'
 import { bushes, logPile, logs } from './barriers'
 import { FLORA } from './flora'
 import { beyond, plant, type Part, type Planted } from './planting'
 import { bush, giant, palm } from './trees'
 
 /** Bushes and logs along the road, and trees, ferns and rocks further out. Each course has its own mix. */
-export function buildPlants({ id, track, water }: Course, full: boolean): Group {
+export function buildPlants({ id, track, hazard }: Course, full: boolean): Group {
   const { trees, palms, ferns, rocks, mounds, ...rows } = FLORA[id]
   const [group, random] = [new Group(), dice(21)]
-  const onLand = ({ x, z }: Planted) => !water || water.away(x, z) > HALF + 1.4
+  const onLand = ({ x, z }: Planted) => !hazard || hazard.stream.away(x, z) > HALF + 1.4
   const add = (places: Planted[], part: Part) => plant(group, track, places.filter(onLand), part)
   const plain = (shape: BufferGeometry): Part => ({ shape, material: matte(full, '#ffffff', null, DoubleSide) })
   add(bushes(track, random, rows.bushes, full), plain(bush(random, full)))

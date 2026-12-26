@@ -1,16 +1,18 @@
 import { bump } from './bump'
 import { drive, newCar, steerWell, type Car } from './driving'
-import { skid } from './hits'
 import { begin, dash, isAloft, isDizzy, isReady, isSkidding, SKID, topPace, type Power } from './power'
 import { CHOMP } from './powers'
 import { planRival, type Rival } from './rival'
+import type { Hazard } from './stream'
 import type { Track } from './track'
-import type { Water } from './water'
 
 export const LAPS = 3
 
 /** Where the cars wait at the start. */
 export const SLOTS: [behind: number, side: number][] = [[5, -2.8], [5, 2.8], [12, -2.8], [12, 2.8], [19, 0]]
+
+/** Everything about an entrant that counts seconds since something happened. */
+const TIMERS = ['sincePower', 'sinceSpin', 'sinceBonk', 'sinceSkid', 'sinceJump', 'sinceBurn'] as const
 
 export interface Entrant {
   car: Car
@@ -26,6 +28,11 @@ export interface Entrant {
   sinceSkid: number
   /** How deep it is in a river, from 0 to 1. */
   depth: number
+  /** How far up a ramp it is, from 0 to 1, and seconds since it jumped off one. */
+  climb: number
+  sinceJump: number
+  /** Seconds since it drove into lava. */
+  sinceBurn: number
   /** Where the puddle is that it left on the road. */
   puddle?: { distance: number; side: number }
   /** Who this use of the power is after, and whether it has done all it can. */
@@ -49,7 +56,7 @@ export class Field {
     paces: number[],
     seed = 1,
     powers: Power[] = [],
-    readonly water?: Water,
+    readonly hazard?: Hazard,
   ) {
     const rivals = paces.map((pace, i) => this.enter(i, pace, powers[i], planRival(seed * 100 + i)))
     this.entrants = [...rivals, this.enter(paces.length, 1, powers[paces.length])]
@@ -91,24 +98,15 @@ export class Field {
 
   private enter(slot: number, pace: number, power: Power = CHOMP, rival?: Rival): Entrant {
     const [behind, side] = SLOTS[slot]
-    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, depth: 0, spent: true, towards: 0 }
+    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, sinceJump: 99, sinceBurn: 99, depth: 0, climb: 0, spent: true, towards: 0 }
   }
 
   private move(entrant: Entrant, playerSteer: number, dt: number): void {
-    entrant.sincePower += dt
-    entrant.sinceSpin += dt
-    entrant.sinceBonk += dt
-    entrant.sinceSkid += dt
+    for (const timer of TIMERS) entrant[timer] += dt
     const steer = this.steering(entrant, playerSteer, dt)
     if (!isDizzy(entrant)) dash(entrant, dt)
     drive(entrant.car, steer * grip(entrant), this.track, dt, topPace(entrant), isAloft(entrant))
-    this.getWet(entrant)
-  }
-
-  /** The river slows cars down, and puddles make them skid. Flyers stay dry. */
-  private getWet(entrant: Entrant): void {
-    entrant.depth = (!isAloft(entrant) && this.water?.depth(entrant.car)) || 0
-    if (this.water?.inPuddle(entrant.car)) skid(entrant)
+    this.hazard?.touch(entrant)
   }
 
   private steering(entrant: Entrant, playerSteer: number, dt: number): number {

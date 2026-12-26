@@ -55,6 +55,12 @@ export function plant(to: Group, track: Track, places: Planted[], part: Part): v
   }
 }
 
+/** Moves a shape to a place on the road. Its x is along the road, and z is to the right. */
+export function onRoad(shape: BufferGeometry, track: Track, distance: number, side: number): BufferGeometry {
+  const { x, z, angle } = track.beside(distance, side)
+  return shape.applyMatrix4(new Matrix4().makeRotationY(angle).setPosition(x, 0, z))
+}
+
 export function copies({ shape, material }: Part, places: Planted[]): InstancedMesh {
   const mesh = new InstancedMesh(shape, material, places.length)
   places.forEach(({ x, z, turn, size, color }, i) => {

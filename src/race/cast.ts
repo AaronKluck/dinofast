@@ -3,6 +3,7 @@ import { RACERS, type RacerInfo } from '../racers'
 import { dice } from '../world/random'
 import { Actor, ducking } from './actor'
 import type { Entrant, Field } from './field'
+import { BURN } from './power'
 import type { Track } from './track'
 
 /** One of each racer, so that everyone in a race looks different. The player is last, and the rivals line up in a random order. */
@@ -12,14 +13,18 @@ export function lineUp(player: RacerInfo, rivals: number, seed: number): RacerIn
   return [...others.sort((a, b) => a.order - b.order).slice(0, rivals).map(({ racer }) => racer), player]
 }
 
-/** Where wheels touch the ground, and throw up dirt or water. */
+/** Where wheels touch the ground, and throw up dirt or water, or smoke. */
 export interface Wheels {
   dry: Vector3[]
   wet: Vector3[]
+  hot: Vector3[]
 }
 
 /** Seconds that a car splashes when it slips on a puddle. */
 const SPLASHING = 0.35
+
+const trail = ({ depth, sinceSkid, sinceBurn }: Entrant): keyof Wheels =>
+  sinceBurn < BURN.lasts ? 'hot' : depth > 0 || sinceSkid < SPLASHING ? 'wet' : 'dry'
 
 /** Shows everyone in the race. */
 export class Cast {
@@ -31,7 +36,7 @@ export class Cast {
 
   /** Shows the cars where they are in the field. `racers` is in the same order. */
   update(field: Field, racers: RacerInfo[], track: Track, time: number): Wheels {
-    const wheels: Wheels = { dry: [], wet: [] }
+    const wheels: Wheels = { dry: [], wet: [], hot: [] }
     for (const actor of this.actors.values()) actor.hide()
     const headOf = (target?: Entrant) => target && racers[field.entrants.indexOf(target)].headHeight * (1 - ducking(target.sinceBonk))
     field.entrants.forEach((entrant, i) => {
@@ -39,14 +44,14 @@ export class Cast {
       actor.jumpOn(headOf(entrant.target))
       actor.update(entrant, field.canUse(entrant), track, time)
       actor.hideUnlessNear(entrant, field.player, track)
-      wheels[entrant.depth > 0 || entrant.sinceSkid < SPLASHING ? 'wet' : 'dry'].push(...actor.wheels(entrant))
+      wheels[trail(entrant)].push(...actor.wheels(entrant))
     })
     return wheels
   }
 
-  /** How far this racer is above the ground. */
+  /** How far above the ground the camera should look for this racer. */
   height(racer: RacerInfo, entrant: Entrant): number {
-    return this.actors.get(racer)!.height(entrant)
+    return this.actors.get(racer)!.watchedHeight(entrant)
   }
 
   hideAllBut(racer: RacerInfo): void {

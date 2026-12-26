@@ -1,6 +1,6 @@
 import type { Car } from './driving'
 import type { Entrant } from './field'
-import { during, isAloft, isDizzy, isUntouchable, SKID, SPIN } from './power'
+import { BURN, during, isAloft, isDizzy, isUntouchable, SKID, SPIN } from './power'
 
 /** Where a car can be reached, measured between the middles of the cars. */
 export interface Reach {
@@ -38,6 +38,13 @@ export function skid(other: Entrant): void {
   if (other.power.swims || isAloft(other) || isDizzy(other) || other.sinceSkid < SKID.safe) return
   other.sinceSkid = 0
   other.car.speed *= SKID.speed
+}
+
+/** Burns the wheels of a car, which is slow for a moment and hops. */
+export function scorch(other: Entrant): void {
+  if (isAloft(other) || isDizzy(other) || other.sinceBurn < BURN.safe) return
+  other.sinceBurn = 0
+  other.car.speed *= BURN.speed
 }
 
 const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value))

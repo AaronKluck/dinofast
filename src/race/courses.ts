@@ -1,3 +1,4 @@
+import { Lava } from './lava'
 import { JUNGLE, Track } from './track'
 import { Water } from './water'
 
@@ -8,7 +9,7 @@ export interface Course {
   id: Biome
   name: string
   track: Track
-  water?: Water
+  hazard?: Water | Lava
 }
 
 const WINDING = new Track([
@@ -23,11 +24,25 @@ const RIVER = new Water(WINDING, {
   puddles: [[98, 2.6, 1.9], [205, 1.8, 2], [305, -1.6, 1.7], [330, 2.8, 1.5], [445, 1.6, 1.6], [566, 0, 2.1], [606, -3, 1.6], [634, 2.4, 1.9], [690, -1.4, 1.7]],
 })
 
+const CRATERS = new Track([
+  [0, 0], [42, 0], [78, -10], [92, -40], [108, -70], [112, -108], [82, -128], [52, -110], [40, -76], [12, -54],
+  [-16, -70], [-24, -106], [-54, -128], [-90, -116], [-98, -80], [-87, -50], [-89, -24], [-68, -3], [-36, 0],
+])
+
+/** Each stream comes from far away, and ends in a pool inside a bend. */
+const LAVA = new Lava(CRATERS, {
+  flows: [
+    [[62, -66], [80, -67], [101, -56], [124, -43], [165, -40], [215, -60]],
+    [[-60, -84], [-76, -88], [-98, -90], [-122, -88], [-165, -100], [-215, -95]],
+  ],
+  sides: [-1.9, 1.9],
+})
+
 /** In the order in which they are raced. All of them start with a straight, and fit between the painted trees far away. */
 export const COURSES: Course[] = [
   { id: 'jungle', name: 'Jungle', track: JUNGLE },
   /** Long and winding, with water. */
-  { id: 'river', name: 'River', track: WINDING, water: RIVER },
+  { id: 'river', name: 'River', track: WINDING, hazard: RIVER },
   /** Fast, with wide bends. */
   {
     id: 'meadow',
@@ -36,13 +51,6 @@ export const COURSES: Course[] = [
       [0, 0], [64, 0], [116, -20], [134, -66], [108, -110], [58, -118], [14, -96], [-32, -104], [-78, -130], [-120, -104], [-124, -54], [-88, -14], [-40, 0],
     ]),
   },
-  /** The sharpest bends. */
-  {
-    id: 'volcano',
-    name: 'Volcano',
-    track: new Track([
-      [0, 0], [42, 0], [78, -10], [92, -40], [108, -70], [112, -108], [82, -128], [52, -110], [40, -76], [12, -54],
-      [-16, -70], [-24, -106], [-54, -128], [-90, -116], [-98, -80], [-87, -50], [-89, -24], [-68, -3], [-36, 0],
-    ]),
-  },
+  /** The sharpest bends, with lava to jump over. */
+  { id: 'volcano', name: 'Volcano', track: CRATERS, hazard: LAVA },
 ]

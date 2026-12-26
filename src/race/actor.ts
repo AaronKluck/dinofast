@@ -4,7 +4,8 @@ import { ease, type Racer } from '../racers/racer'
 import { softShadow } from '../world/shadow'
 import { RULES } from './driving'
 import type { Entrant } from './field'
-import { isAloft, SKID, SPIN } from './power'
+import { lift } from './jump'
+import { BURN, isAloft, JUMP, SKID, SPIN } from './power'
 import { Spill } from './spill'
 import type { Track } from './track'
 
@@ -18,6 +19,8 @@ const SEEN = { behind: 14, ahead: 190 }
 export class Actor {
   /** Holds the racer, so that it can lean, hop and spin while its own animation plays. */
   private readonly rider = new Group()
+  /** The part of that which goes up when it jumps. Its shadow stays on the ground. */
+  private readonly lifted = new Group()
   private readonly stars = ringOfStars()
   private readonly racer: Racer
   private readonly spill?: Spill
@@ -25,7 +28,8 @@ export class Actor {
   constructor(to: Object3D, info: RacerInfo, full: boolean) {
     this.racer = info.build(full)
     this.racer.setColors(info.colors)
-    this.rider.add(this.racer.group, this.stars)
+    this.lifted.add(this.racer.group, this.stars)
+    this.rider.add(this.lifted)
     this.rider.rotation.order = 'YXZ'
     if (!full) this.rider.add(softShadow(this.racer.axles))
     to.add(this.rider)
@@ -38,7 +42,7 @@ export class Actor {
     this.spill?.show(entrant, track)
     this.stars.visible = entrant.sinceSpin < SPIN.lasts + 0.6
     this.stars.rotation.y = time * 7
-    const duck = ducking(entrant.sinceBonk)
+    const duck = ducking(entrant.sinceBonk) + ducking(entrant.sinceJump - JUMP.lasts)
     this.racer.group.scale.set(1 + duck * 0.8, 1 - duck, 1 + duck * 0.8)
     this.racer.roll(entrant.car.distance)
     this.racer.setReady(ready)
@@ -50,9 +54,9 @@ export class Actor {
     this.racer.setPrey?.(headHeight)
   }
 
-  /** How far it is above the ground, for racers that fly. */
-  height({ sincePower }: Entrant): number {
-    return this.racer.height?.(sincePower) ?? 0
+  /** How far up the camera should look for it. That is less than a jump is high, or the jump would not show. */
+  watchedHeight(entrant: Entrant): number {
+    return (this.racer.height?.(entrant.sincePower) ?? 0) + lift(entrant).height * 0.3
   }
 
   hide(): void {
@@ -76,7 +80,8 @@ export class Actor {
   }
 
   /** Puts the car on the road, with its leaning, shaking and spinning. */
-  private place({ car, sinceSpin, sinceSkid, depth }: Entrant, track: Track): void {
+  private place(entrant: Entrant, track: Track): void {
+    const { car, sinceSpin, sinceSkid, sinceBurn, depth } = entrant
     const { x, z, angle } = track.beside(car.distance, car.side)
     const fast = car.speed / RULES.topSpeed
     const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
@@ -84,10 +89,19 @@ export class Actor {
     const slide = Math.min(1, sinceSkid / (SKID.lasts + 0.3))
     const fishtail = 0.55 * Math.sin(slide * Math.PI * 3) * (1 - slide)
     const jolt = Math.sin(car.distance * 0.9)
+    const { height, tilt } = lift(entrant)
+    this.lifted.position.y = height + hopping(sinceBurn)
+    this.lifted.rotation.z = tilt
     this.rider.position.set(x, 0.05 - depth * DEEP + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
     // Two whole turns, quick at first.
     this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + fishtail + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
   }
+}
+
+/** Quick little hops on burning wheels, each lower than the one before. */
+const hopping = (sinceBurn: number): number => {
+  const part = Math.min(1, sinceBurn / BURN.lasts)
+  return 0.8 * Math.abs(Math.sin(part * Math.PI * 4)) * (1 - part)
 }
 
 /** How much flatter a racer is after someone landed on its head: down at once, and then it wobbles back. */
