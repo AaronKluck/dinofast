@@ -1,3 +1,4 @@
+import { LAPS, type Field } from './field'
 import { pictureOf } from './picker'
 
 /** Seconds from the first light to green. */
@@ -12,16 +13,39 @@ export const hud = {
   go: find('go'),
   picker: find('picker'),
   dinos: find('dinos'),
+  courses: find('courses'),
+  next: find('next'),
 
   /** The button that goes back to the picker shows a few of the dinos. */
   pictures(pictures: string[]): void {
     this.dinos.append(...pictures.slice(0, 3).map(pictureOf))
   },
 
+  /** A picture for the button of a course. */
+  courseIcon(id: string): Element {
+    return document.querySelector(`[data-course="${id}"]`)!.cloneNode(true) as Element
+  },
+
+  /** The button for the next race shows where that is. */
+  nextCourse(id: string): void {
+    find('where').replaceChildren(this.courseIcon(id))
+  },
+
   /** Puts the power of this racer on the button. An automatic power has nothing to press, but still shows when it is ready. */
   dino(id: string, automatic: boolean): void {
     for (const icon of this.power.querySelectorAll('svg')) icon.toggleAttribute('hidden', icon.dataset.power !== id)
     this.power.toggleAttribute('disabled', automatic)
+  },
+
+  /** How the race is going for the player, `sinceGo` seconds after the lights turned green. */
+  race(field: Field, lap: number, sinceGo: number, steer: number): void {
+    const { player } = field
+    const usable = field.canUse(player)
+    this.lights(sinceGo)
+    this.laps(lap, LAPS)
+    this.place(field.place(player))
+    this.charge(Math.min(1, player.sincePower / player.power.recharge), usable, sinceGo > 0 && usable && field.tempting(player))
+    this.steer(steer)
   },
 
   /** Red lights come on one by one, and all turn green to go. They disappear a second later. */

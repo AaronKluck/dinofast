@@ -14,6 +14,10 @@ export class Dust {
     this.mesh.frustumCulled = false
   }
 
+  setColor(color: string): void {
+    this.mesh.material.color.set(color)
+  }
+
   /** `places` is where wheels are throwing up dirt. */
   update(places: Vector3[], dt: number): void {
     this.wait -= dt

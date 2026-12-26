@@ -1,33 +1,54 @@
-import { RACERS, type RacerInfo } from '../racers'
 import { memory } from './memory'
 
-/** A button with a picture for each dino. The left and right arrow keys work too, while the buttons show. */
-export class Picker {
+interface Item {
+  id: string
+  name: string
+}
+
+/** How a picker looks, and what it is called when it is remembered. The keys for the previous and the next one work while the buttons show. */
+interface Look<T> {
+  row: HTMLElement
+  picture(item: T, index: number): Element
+  name: string
+  keys: [previous: string, next: string]
+}
+
+/** A row of buttons with pictures, to choose one of a few things. */
+export class Picker<T extends Item> {
   private readonly buttons: HTMLButtonElement[]
   private index: number
 
   constructor(
-    row: HTMLElement,
-    pictures: string[],
+    private readonly items: T[],
+    private readonly look: Look<T>,
     private readonly onPick: () => void,
   ) {
-    this.index = Math.max(0, RACERS.findIndex(({ id }) => id === memory.read('dino')))
-    this.buttons = RACERS.map(({ name }, i) => pictureButton(name, pictures[i], () => this.pick(i)))
+    const { row, picture, name, keys } = look
+    this.index = Math.max(0, items.findIndex(({ id }) => id === memory.read(name)))
+    this.buttons = items.map((item, i) => pictureButton(item.name, picture(item, i), () => this.pick(i)))
     row.append(...this.buttons)
-    addEventListener('keydown', (e) => {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-      if (step && row.checkVisibility()) this.pick((this.index + step + RACERS.length) % RACERS.length)
+    addEventListener('keydown', ({ key }) => {
+      if (keys.includes(key) && row.checkVisibility()) this.pick(this.index + (key === keys[0] ? -1 : 1))
     })
     this.mark()
   }
 
-  get chosen(): RacerInfo {
-    return RACERS[this.index]
+  get chosen(): T {
+    return this.items[this.index]
+  }
+
+  /** The one after the chosen one. After the last comes the first. */
+  get next(): T {
+    return this.items[(this.index + 1) % this.items.length]
+  }
+
+  pickNext(): void {
+    this.pick(this.index + 1)
   }
 
   private pick(index: number): void {
-    this.index = index
-    memory.write('dino', this.chosen.id)
+    this.index = (index + this.items.length) % this.items.length
+    memory.write(this.look.name, this.chosen.id)
     this.mark()
     this.onPick()
   }
@@ -37,10 +58,10 @@ export class Picker {
   }
 }
 
-function pictureButton(name: string, picture: string, onClick: () => void): HTMLButtonElement {
+function pictureButton(name: string, picture: Element, onClick: () => void): HTMLButtonElement {
   const button = document.createElement('button')
   button.setAttribute('aria-label', name)
-  button.append(pictureOf(picture))
+  button.append(picture)
   button.onclick = onClick
   return button
 }

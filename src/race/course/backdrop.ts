@@ -1,4 +1,4 @@
-import { CylinderGeometry, Mesh, MeshBasicMaterial } from 'three'
+import { CylinderGeometry, Mesh, MeshBasicMaterial, type CanvasTexture, type Color } from 'three'
 import { dice } from '../../world/random'
 import { paintBroadLeaves, paintCrown, paintPalm, paintTrunk, paintVine, type Greens } from './foliage'
 import { paintPicture } from './textures'
@@ -25,14 +25,17 @@ const ROWS: Row[] = [
   { top: 160, wave: 30, crown: 56, every: 48, greens: ['#1f6242', '#2f7d47', '#58a350'], bark: '#3c5240' },
 ]
 
-/** A painted jungle all around, for everything that is too far away to reach. */
-export function buildBackdrop(full: boolean): Mesh {
-  const picture = paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintJungle)
+let picture: CanvasTexture | undefined
+
+/** Painted trees all around, for everything that is too far away to reach. All tracks share the picture, multiplied with a `color`. `tall` makes the trees lower, to see more of the sky. */
+export function buildBackdrop(color: Color, tall: number, full: boolean): Mesh {
+  picture ??= paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintJungle)
   picture.repeat.set(2, 1)
   const wall = new CylinderGeometry(AROUND.radius, AROUND.radius, TALL, 48, 1, true).translate(AROUND.x, TALL / 2 - 3, AROUND.z)
-  const mesh = new Mesh(wall, new MeshBasicMaterial({ map: picture, transparent: true, side: 1, fog: false, depthWrite: false }))
+  const mesh = new Mesh(wall, new MeshBasicMaterial({ color, map: picture, transparent: true, side: 1, fog: false, depthWrite: false }))
   // Behind everything else that is see-through, such as dust.
   mesh.renderOrder = -1
+  mesh.scale.y = tall
   return mesh
 }
 

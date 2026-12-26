@@ -1,19 +1,16 @@
-import { Scene, type WebGLRenderer } from 'three'
+import type { WebGLRenderer } from 'three'
 import type { RacerInfo } from '../racers'
 import { Cast, lineUp } from './cast'
 import { ChaseCamera } from './chase'
 import { Controls } from './controls'
-import { buildCourse } from './course/course'
-import { Daylight } from './daylight'
 import { losses, paces, remember } from './difficulty'
-import { Dust } from './dust'
-import { Field, LAPS, type Entrant } from './field'
+import { Field, type Entrant } from './field'
 import { COUNTDOWN, hud } from './hud'
-import { Picker } from './picker'
-import { takePortraits } from './portraits'
+import { Menu } from './menu'
 import { begin } from './power'
 import { POWERS } from './powers'
-import { JUNGLE, type Track } from './track'
+import { Setting } from './setting'
+import type { Track } from './track'
 
 /** The rules always move by this much, so that a race is the same on fast and slow devices. */
 const TICK = 1 / 60
@@ -26,14 +23,12 @@ function showOff(player: Entrant, dt: number): void {
 
 /** Puts the rules, the picture and the buttons together. */
 export class Race {
-  private readonly scene = new Scene()
   private readonly chase = new ChaseCamera()
-  private readonly dust = new Dust()
   private readonly controls: Controls
-  private readonly daylight: Daylight
+  private readonly setting: Setting
   private readonly cast: Cast
-  private readonly picker: Picker
-  private field: Field
+  private readonly menu: Menu
+  private field!: Field
   /** Who drives each car in the field. The player is last. */
   private racers: RacerInfo[] = []
   private stage: 'start' | 'race' | 'finish' = 'start'
@@ -44,18 +39,15 @@ export class Race {
   constructor(
     private readonly renderer: WebGLRenderer,
     full: boolean,
-    private readonly track: Track = JUNGLE,
   ) {
-    this.daylight = new Daylight(this.scene, renderer, full)
-    this.scene.add(buildCourse(track, full), this.dust.mesh)
-    this.cast = new Cast(this.scene, full)
-    const pictures = takePortraits(renderer, full)
-    this.picker = new Picker(hud.picker, pictures, () => this.showOff())
-    hud.pictures(pictures)
-    this.field = this.newField()
+    this.setting = new Setting(renderer, full)
+    this.cast = new Cast(this.setting.scene, full)
+    this.menu = new Menu(renderer, full, () => this.showOff(), () => this.travel())
+    this.travel()
     this.controls = new Controls(renderer.domElement, hud.power, () => this.usePower())
     hud.go.onclick = hud.again.onclick = () => this.begin()
     hud.dinos.onclick = () => this.choose()
+    hud.next.onclick = () => this.goOn()
     this.setStage('start')
   }
 
@@ -63,6 +55,12 @@ export class Race {
   choose(): void {
     this.field = this.newField()
     this.setStage('start')
+  }
+
+  /** Races on the next course. */
+  goOn(): void {
+    this.menu.courses.pickNext()
+    this.begin()
   }
 
   /** Lines up at the start and begins the countdown. */
@@ -79,12 +77,12 @@ export class Race {
     this.unspent += dt
     for (; this.unspent >= TICK; this.unspent -= TICK) this.tick()
     this.showCars(dt)
-    this.showHud()
+    hud.race(this.field, this.lap, this.sinceGo, this.stage === 'race' ? this.controls.steer : 0)
     const { car } = this.field.player
-    const height = this.cast.height(this.picker.chosen, this.field.player)
+    const height = this.cast.height(this.menu.dinos.chosen, this.field.player)
     if (this.stage === 'start') this.chase.admire(this.track, car, height, aspect, this.time)
     else this.chase.follow(this.track, car, height, aspect, dt)
-    this.renderer.render(this.scene, this.chase.camera)
+    this.renderer.render(this.setting.scene, this.chase.camera)
   }
 
   /** For looking around from the console. */
@@ -93,18 +91,34 @@ export class Race {
     return { stage, lap, place: field.place(field.player), player: field.player, field }
   }
 
+  private get track(): Track {
+    return this.menu.courses.chosen.track
+  }
+
+  /** Seconds since the lights turned green. Only a race waits for them. */
+  private get sinceGo(): number {
+    return this.stage === 'race' ? this.time - this.startedAt : Infinity
+  }
+
   private get lap(): number {
     return Math.max(0, Math.floor(this.field.player.car.distance / this.track.length))
   }
 
   private newField(): Field {
     const [rivals, seed] = [paces(losses()), Math.floor(Math.random() * 1000)]
-    this.racers = lineUp(this.picker.chosen, rivals.length, seed)
+    this.racers = lineUp(this.menu.dinos.chosen, rivals.length, seed)
     return new Field(this.track, rivals, seed, this.racers.map(({ id }) => POWERS[id]))
   }
 
+  /** Goes to the chosen course. */
+  private travel(): void {
+    this.setting.travel(this.menu.courses.chosen)
+    hud.nextCourse(this.menu.courses.next.id)
+    this.field = this.newField()
+  }
+
   private tick(): void {
-    if (this.stage === 'start' || this.time < this.startedAt) return
+    if (this.stage === 'start' || this.sinceGo < 0) return
     this.field.tick(this.controls.steer, TICK)
     if (this.stage === 'race' && this.field.player.finished) this.finish(this.field.player.finished)
   }
@@ -116,7 +130,7 @@ export class Race {
   }
 
   private usePower(): void {
-    if (this.stage === 'race' && this.time >= this.startedAt) this.field.usePower(this.field.player)
+    if (this.stage === 'race' && this.sinceGo >= 0) this.field.usePower(this.field.player)
   }
 
   /** The dino that was just picked shows its power. */
@@ -129,27 +143,15 @@ export class Race {
   private setStage(stage: 'start' | 'race' | 'finish'): void {
     this.stage = stage
     hud.stage(stage)
-    hud.dino(this.picker.chosen.id, this.field.player.power.automatic === true)
+    hud.dino(this.menu.dinos.chosen.id, this.field.player.power.automatic === true)
   }
 
   private showCars(dt: number): void {
-    const { player } = this.field
-    if (this.stage === 'start') showOff(player, dt)
-    this.dust.update(this.cast.update(this.field, this.racers, this.track, this.time), dt)
+    const { car } = this.field.player
+    if (this.stage === 'start') showOff(this.field.player, dt)
+    const dusty = this.cast.update(this.field, this.racers, this.track, this.time)
     // They would be in front of the camera.
-    if (this.stage === 'start') this.cast.hideAllBut(this.picker.chosen)
-    this.daylight.follow(this.track.beside(player.car.distance, player.car.side))
-  }
-
-  private showHud(): void {
-    const { field, stage } = this
-    const { player } = field
-    const since = this.time - this.startedAt
-    hud.lights(stage === 'race' ? since : Infinity)
-    hud.laps(this.lap, LAPS)
-    hud.place(field.place(player))
-    const usable = field.canUse(player)
-    hud.charge(Math.min(1, player.sincePower / player.power.recharge), usable, since > 0 && usable && field.tempting(player))
-    hud.steer(stage === 'race' ? this.controls.steer : 0)
+    if (this.stage === 'start') this.cast.hideAllBut(this.menu.dinos.chosen)
+    this.setting.update(this.track.beside(car.distance, car.side), dusty, dt)
   }
 }

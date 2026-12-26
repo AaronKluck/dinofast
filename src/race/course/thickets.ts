@@ -1,6 +1,9 @@
-import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type Object3D } from 'three'
+import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type CanvasTexture, type Color, type Object3D } from 'three'
 import { dice } from '../../world/random'
+import type { Course } from '../courses'
 import type { Track } from '../track'
+import { vary } from './barriers'
+import { FLORA } from './flora'
 import { paintBroadLeaves, paintCrown, paintPalm, paintTrunk, paintVine, type Greens } from './foliage'
 import { copies, type Planted } from './planting'
 import { paintPicture } from './textures'
@@ -11,25 +14,27 @@ const ROWS = [{ away: 29, every: 13, size: 1 }, { away: 44, every: 17, size: 1.4
 const GREENS: Greens = ['#174a2c', '#2b7536', '#58a23f']
 const SUNNY: Greens = ['#22622f', '#3d8c3a', '#7dbb48']
 
+let map: CanvasTexture | undefined
+
 /** Painted walls of trees and leaves that hide how flat the land is. One flat card is much cheaper than real trees. */
-export function buildThickets(track: Track, full: boolean): Object3D {
-  const map = paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintThicket)
+export function buildThickets({ id, track }: Course, full: boolean): Object3D {
+  map ??= paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintThicket)
   const card = new PlaneGeometry(24, 15).translate(0, 7, 0)
-  return copies({ shape: card, material: new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }) }, places(track))
+  return copies({ shape: card, material: new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }) }, places(track, FLORA[id].walls))
 }
 
-function places(track: Track): Planted[] {
+function places(track: Track, { share, color }: { share: number; color: Color }): Planted[] {
   const random = dice(63)
-  return ROWS.flatMap((row) => [-1, 1].flatMap((side) => placeRow(track, row, side, random)))
+  return ROWS.flatMap((row) => [-1, 1].flatMap((side) => placeRow(track, row, side, color, random))).filter(() => random() < share)
 }
 
-function placeRow(track: Track, { away, every, size }: (typeof ROWS)[number], side: number, random: () => number): Planted[] {
+function placeRow(track: Track, { away, every, size }: (typeof ROWS)[number], side: number, color: Color, random: () => number): Planted[] {
   const row = Array.from({ length: Math.floor(track.length / every) }, (_, i) => {
     const distance = i * every + random() * 4
     const { x, z, angle } = track.beside(distance, (away + random() * 5) * side)
     // Turned around, the same picture looks like another one.
     const turn = angle + (random() - 0.5) * 0.5 + (random() < 0.5 ? Math.PI : 0)
-    return { distance, x, z, turn, size: size * (0.85 + random() * 0.3) }
+    return { distance, x, z, turn, size: size * (0.7 + random() * 0.55), color: vary(color, random) }
   })
   return row.filter(({ x, z }) => track.distanceTo(x, z) > away - 5)
 }

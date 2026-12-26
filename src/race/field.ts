@@ -10,7 +10,7 @@ export const LAPS = 3
 const LONG = 4.6
 const WIDE = 2.4
 /** Where the cars wait at the start. */
-const SLOTS: [behind: number, side: number][] = [[5, -2.8], [5, 2.8], [12, -2.8], [12, 2.8], [19, 0]]
+export const SLOTS: [behind: number, side: number][] = [[5, -2.8], [5, 2.8], [12, -2.8], [12, 2.8], [19, 0]]
 
 export interface Entrant {
   car: Car

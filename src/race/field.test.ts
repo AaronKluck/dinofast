@@ -1,28 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { dice } from '../world/random'
+import { COURSES } from './courses'
 import { paces } from './difficulty'
 import { steerWell } from './driving'
 import { Field, LAPS } from './field'
 import { SPIN, type Power } from './power'
 import { CHOMP, POWERS } from './powers'
 import { passing } from './rival'
-import { JUNGLE } from './track'
+import { JUNGLE, type Track } from './track'
 
 const DT = 1 / 60
 type Player = (field: Field, time: number) => number
 
 /** The place of a pretend player at the finish. */
-function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP): number {
-  const field = new Field(JUNGLE, paces(losses), seed, powersFor(power, seed))
+function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP, track = JUNGLE): number {
+  const field = new Field(track, paces(losses), seed, powersFor(power, seed))
   for (let time = 0; !field.player.finished && time < 400; time += DT) field.tick(play(field, time), DT)
   return field.player.finished!
 }
 
 /** Steers well, goes around slower cars, and uses the power when someone is in reach. */
-const good: Player = (field) => {
+const goodOn = (track: Track): Player => (field) => {
   if (field.tempting(field.player)) field.usePower(field.player)
-  return steerWell(field.player.car, JUNGLE, passing(field.player, field))
+  return steerWell(field.player.car, track, passing(field.player, field))
 }
+const good = goodOn(JUNGLE)
 
 /** Everyone in a race has another power, as in the game. The seed decides who stays at home. */
 function powersFor(player: Power, seed: number): Power[] {
@@ -62,6 +64,16 @@ describe('a fair race', () => {
   it('is hard for a sloppy driver at first, and gets easier after losing', () => {
     expect(average(places(sloppy))).toBeGreaterThan(2)
     expect(average(places(sloppy, 4))).toBeLessThan(average(places(sloppy)) - 1)
+  })
+})
+
+describe.each(COURSES.map(({ id, track }) => [id, track] as const))('a race on the %s track', (_, track) => {
+  const seeds = [0, 1, 2, 3, 4, 5]
+  it('is usually won by driving well', () => {
+    expect(seeds.filter((seed) => race(goodOn(track), 0, seed, CHOMP, track) === 1).length).toBeGreaterThanOrEqual(4)
+  })
+  it('is not won by random tapping', () => {
+    for (const seed of seeds.slice(1, 4)) expect(race(wild(seed), 4, seed, CHOMP, track)).toBeGreaterThan(1)
   })
 })
 

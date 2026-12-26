@@ -52,7 +52,18 @@ export class Track {
 
   /** How far a point is from the middle of the road. */
   distanceTo(x: number, z: number): number {
-    return Math.min(...this.spots.map((s) => Math.hypot(s.x - x, s.z - z)))
+    return this.nearest(x, z).away
+  }
+
+  /** The place on the middle of the road that is nearest to a point, and how far away that is. */
+  nearest(x: number, z: number): { distance: number; away: number } {
+    // Squares are much quicker to compare than distances, and this is used for thousands of points.
+    let [nearest, square] = [0, Infinity]
+    this.spots.forEach((s, i) => {
+      const other = (s.x - x) ** 2 + (s.z - z) ** 2
+      if (other < square) [nearest, square] = [i, other]
+    })
+    return { distance: (nearest / this.spots.length) * this.length, away: Math.sqrt(square) }
   }
 }
 

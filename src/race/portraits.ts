@@ -1,7 +1,7 @@
 import { Color, Fog, PerspectiveCamera, Scene, type WebGLRenderer } from 'three'
 import { RACERS, type RacerInfo } from '../racers'
 import { addLight } from '../world/light'
-import { HAZE } from './course/horizon'
+import { SURFACES } from './course/surfaces'
 
 const SIZE = 256
 
@@ -10,7 +10,7 @@ export function takePortraits(renderer: WebGLRenderer, full: boolean): string[] 
   const scene = new Scene()
   scene.background = new Color('#d9efc9')
   // Nothing is far enough away to fade, but with the same fog as the race, the graphics card has less to prepare.
-  scene.fog = new Fog(HAZE, 45, 230)
+  scene.fog = new Fog(SURFACES.jungle.haze, 45, 230)
   const sun = addLight(scene, renderer, full)
   const camera = new PerspectiveCamera(28, 1, 0.3, 50)
   camera.position.set(5.6, 3.1, 4)

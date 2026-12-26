@@ -1,50 +1,73 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type CanvasTexture, type Material } from 'three'
+import { BoxGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type BufferGeometry, type CanvasTexture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
+import { noise } from '../../world/noise'
+import type { Course } from '../courses'
 import { ROAD, type Track } from '../track'
-import { paintTexture, speckle, stretched } from './textures'
+import { withGlow } from './land'
+import { Flat } from './shape'
+import { paintSurface, SURFACES } from './surfaces'
+import { paintTexture, stretched } from './textures'
 
-/** The dirt road with its curbs, and the start line. */
-export function buildRoad(track: Track, full: boolean): Group {
-  const group = new Group()
-  const dirt = new Mesh(ribbon(track, -ROAD, ROAD, 0.03), matte(full, '#ffffff', roadTexture()))
-  const stripes = curbMaterial(full)
-  const curbs = [-1, 1].map((side) => new Mesh(curb(track, side), stripes))
-  for (const mesh of [dirt, ...curbs]) mesh.receiveShadow = full
-  return group.add(dirt, ...curbs, startLine(track, full))
+/** The road is made of pieces this long, with corners at these places across it. */
+const ROW = 1.5
+const LANES = [-ROAD, -ROAD / 2, 0, ROAD / 2, ROAD]
+/** Only bends that are at least this sharp have curbs. */
+const SHARP = 0.012
+
+/** The road, curbs in its bends, and the start line. */
+export function buildRoad({ id, track }: Course, full: boolean): Group {
+  const { road, curb } = SURFACES[id]
+  const surface = matte(full, '#ffffff', paintSurface(road, full))
+  surface.vertexColors = true
+  const strip = new Mesh(ribbon(track, LANES, 0.03, () => true, tone()), withGlow(surface, id, full))
+  const curbs = new Mesh(mergeGeometries([-1, 1].map((side) => buildCurb(track, side))), matte(full, '#ffffff', stripes(curb)))
+  for (const mesh of [strip, curbs]) mesh.receiveShadow = full
+  return new Group().add(strip, curbs, startLine(track, full))
 }
 
-/** A strip along the whole track, from one side to another. */
-function ribbon(track: Track, left: number, right: number, height: number): BufferGeometry {
-  const rows = Math.round(track.length / 1.5)
-  const [position, uv, index]: number[][] = [[], [], []]
+export const hasCurb = (track: Track, distance: number): boolean => [-9, 0, 9].some((d) => Math.abs(track.at(distance + d).bend) > SHARP)
+
+function buildCurb(track: Track, side: number): BufferGeometry {
+  const lanes = [ROAD - 0.25, ROAD + 0.35].map((lane) => lane * side)
+  return ribbon(track, side < 0 ? lanes.reverse() : lanes, 0.07, (at) => hasCurb(track, at))
+}
+
+/** Lighter and darker places on the road, in big and small spots. */
+function tone(): (x: number, z: number) => number {
+  const [wide, small] = [noise(5, 38), noise(9, 7)]
+  return (x, z) => 0.7 + wide(x, z) * 0.34 + small(x, z) * 0.22
+}
+
+/** A strip along the road wherever it `shows`, with corners at some places across it. */
+function ribbon(track: Track, lanes: number[], height: number, shows: (distance: number) => boolean, light: (x: number, z: number) => number = () => 1): BufferGeometry {
+  const flat = new Flat()
+  const [rows, repeats] = [Math.round(track.length / ROW), Math.round(track.length / 12)]
+  let before = false
   for (let i = 0; i <= rows; i++) {
     const distance = (i / rows) * track.length
-    for (const [side, u] of [[left, 0], [right, 1]]) {
-      const { x, z } = track.beside(distance, side)
-      position.push(x, height, z)
-      uv.push((i / rows) * Math.round(track.length / 12), u)
+    const here = shows(distance)
+    if (here) {
+      const first = flat.corners
+      lanes.forEach((lane, k) => {
+        const { x, z } = track.beside(distance, lane)
+        const l = light(x, z)
+        flat.corner(x, height, z, (i / rows) * repeats, k / (lanes.length - 1), [l, l, l])
+        if (before && k) flat.square(first - lanes.length + k - 1, first - lanes.length + k, first + k - 1, first + k)
+      })
     }
-    if (i < rows) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
+    before = here
   }
-  const shape = new BufferGeometry()
-  shape.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
-  shape.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
-  shape.setIndex(index)
-  shape.computeVertexNormals()
-  return shape
+  return flat.build()
 }
 
-const curb = (track: Track, side: number): BufferGeometry =>
-  side < 0 ? ribbon(track, -ROAD - 0.35, -ROAD + 0.25, 0.07) : ribbon(track, ROAD - 0.25, ROAD + 0.35, 0.07)
-
-function curbMaterial(full: boolean): Material {
-  return matte(full, '#ffffff', paintTexture(64, (c) => {
+function stripes([one, other]: [string, string]): CanvasTexture {
+  return paintTexture(64, (c) => {
     for (let i = 0; i < 8; i++) {
-      c.fillStyle = i % 2 ? '#d5402b' : '#f6efdf'
+      c.fillStyle = i % 2 ? one : other
       c.fillRect(i * 8, 0, 8, 64)
     }
-  }))
+  })
 }
 
 /** A checkered line, and a banner to drive under. */
@@ -66,16 +89,3 @@ function startLine(track: Track, full: boolean): Group {
   for (const mesh of [banner, wood]) mesh.castShadow = full
   return group.add(line, banner, wood)
 }
-
-/** Dirt, with darker marks where wheels have been. */
-const roadTexture = (): CanvasTexture =>
-  paintTexture(512, (c) => {
-    c.fillStyle = '#bd8650'
-    c.fillRect(0, 0, 512, 512)
-    speckle(c, 600, ['#d9a56a', '#a06d3c', '#8b5c33', '#e2b67d'], 9)
-    c.fillStyle = 'rgba(109, 69, 38, 0.2)'
-    for (const y of [150, 330]) {
-      c.fillRect(0, y, 512, 30)
-      for (let x = 0; x < 512; x += 16) c.fillRect(x, y + 3, 8, 24)
-    }
-  })

@@ -55,11 +55,19 @@ button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
 #dinos img { width: clamp(56px, 13vmin, 110px); height: auto; aspect-ratio: 1; border-radius: 50%; border: .7vmin solid var(--cream); }
 #dinos img + img { margin-left: -4.5vmin; }
 #dinos:active { transform: translateY(5px); }
+#courses { position: fixed; top: 3%; left: 0; right: 0; display: flex; justify-content: center; gap: 2vmin; pointer-events: none; }
+#courses button, #where { overflow: hidden; border-radius: 50%; border: .9vmin solid var(--cream); background: var(--cream); }
+#courses button { width: clamp(58px, 13.5vmin, 124px); aspect-ratio: 1; pointer-events: auto; box-shadow: 0 5px 0 #b98a5a; }
+#courses button[aria-pressed=true] { border-color: #ffd23c; scale: 1.13; margin: 0 1vmin; box-shadow: 0 5px 0 #e09b12; }
+#next { display: flex; align-items: center; gap: 1vmin; padding: 1.4vmin 2.4vmin 1.4vmin 1.4vmin; border-radius: 99vmin; background: #3f9f3a; box-shadow: 0 7px 0 #256b2a; }
+#next:active { transform: translateY(5px); }
+#where { width: clamp(56px, 13vmin, 110px); aspect-ratio: 1; }
+#next > svg { width: clamp(34px, 8vmin, 66px); height: auto; aspect-ratio: 1; }
 @media (max-aspect-ratio: 1) { #start { flex-direction: column; } #picker { max-width: 66vmin; } }
 .big { flex: none; width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--red); padding: 3.6vmin; box-shadow: 0 9px 0 #8c2417; }
 .big:active { transform: translateY(6px); box-shadow: 0 3px 0 #8c2417; }
 [data-stage=start] :is(#laps, #place, #power, .arrow), [data-stage=finish] :is(#place, #power, .arrow) { display: none; }
-body:not([data-stage=start]) #start, body:not([data-stage=finish]) :is(#finish, #medal) { display: none; }
+body:not([data-stage=start]) :is(#start, #courses), body:not([data-stage=finish]) :is(#finish, #medal) { display: none; }
 #wait { position: fixed; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; font: 600 20px system-ui, sans-serif; color: var(--ink); }
 .ready #wait { display: none; }
 </style>
@@ -80,8 +88,15 @@ body:not([data-stage=start]) #start, body:not([data-stage=finish]) :is(#finish, 
 <svg data-power="spinosaurus" viewBox="0 0 60 60" role="img" aria-label="Splash"><path d="M4 44c0-7 11-11 26-11s26 4 26 11-11 11-26 11S4 51 4 44z" fill="#3f9fe0" stroke="#0d3b3e" stroke-width="2"/><path d="M13 44c1-3 8-6 17-6s16 3 17 6c-3 3-9 5-17 5s-14-2-17-5z" fill="#8fd0f5"/><path d="M30 3c5 8 8 13 8 18a8 8 0 0 1-16 0c0-5 3-10 8-18zM11 14c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12zm38 0c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z" fill="#3f9fe0" stroke="#0d3b3e" stroke-width="2" stroke-linejoin="round"/></svg>
 <svg data-power="stegosaurus" viewBox="0 0 60 60" role="img" aria-label="Tail whack"><path d="M25 33 20 7l17 24zM38 32l7-24 7 25zM27 38l9 20 6-21zM41 36l13 16-1-18z" fill="#fff" stroke="#0d3b3e" stroke-width="2" stroke-linejoin="round"/><path d="M1 59C2 36 22 25 57 34 38 38 25 43 23 59z" fill="#e08a2c" stroke="#7a3414" stroke-width="2" stroke-linejoin="round"/><path d="M8 47c2-4 4-6 8-8M19 45c2-3 4-4 7-5" fill="none" stroke="#7a3414" stroke-width="3" stroke-linecap="round"/></svg>
 </span></button>
+<div hidden>
+<svg data-course="jungle" viewBox="0 0 60 60"><path d="M0 0h60v60H0z" fill="#8fd3c0"/><path d="M0 44c15-5 40-6 60 0v16H0z" fill="#4c9a2a"/><path d="M28 50c1-12 1-18-1-26l5-1c2 10 3 17 2 27z" fill="#87603c"/><path d="M30 24C22 12 12 12 5 21c9-2 16-1 25 3zm0 0C36 10 47 9 55 18c-9-1-17 1-25 6zm0 0C24 20 13 24 11 36c5-7 11-10 19-12zm0 0c8-3 17 1 19 12-5-7-11-10-19-12zm0 0c-3-8-1-15 5-19 0 8-1 13-5 19z" fill="#2f7d3a"/></svg>
+<svg data-course="river" viewBox="0 0 60 60"><path d="M0 0h60v60H0z" fill="#c4e8ea"/><path d="M0 22c18-8 42-8 60 0v38H0z" fill="#3d9a5c"/><path d="M34 17c-9 8 12 11 2 20C28 44 14 46 10 60h36c-1-9 10-14 8-23-2-8-19-10-20-20z" fill="#3f9fe0"/><path d="M27 51c4-3 8-3 12 0M36 36c3-2 6-2 9 0M37 26c2-1 4-1 6 0" fill="none" stroke="#e8f7ff" stroke-width="2.5" stroke-linecap="round"/></svg>
+<svg data-course="meadow" viewBox="0 0 60 60"><path d="M0 0h60v60H0z" fill="#fbe3b0"/><circle cx="43" cy="17" r="9" fill="#ff9d3b"/><path d="M0 40c16-6 42-6 60 0v20H0z" fill="#dcb060"/><path d="M8 50C8 26 17 17 29 17M17 51c0-19 5-28 14-31M27 52c0-16 3-25 8-29M37 52c0-13 1-20 4-24" fill="none" stroke="#fff6df" stroke-width="4.5" stroke-linecap="round"/><path d="M22 18c9-3 17 0 24 9" fill="none" stroke="#fff6df" stroke-width="6" stroke-linecap="round"/></svg>
+<svg data-course="volcano" viewBox="0 0 60 60"><path d="M0 0h60v60H0z" fill="#7a5070"/><path d="M4 60 22 24h16l18 36z" fill="#3b3238"/><path d="M22 24h16l3 7c-2 4-3 1-5 5s-2 12-5 12-1-9-3-12-4 1-5-2-3 2-4-2z" fill="#ff6a2a"/><path d="M24 20c-4-6 2-7 0-13M31 19c4-5-2-8 1-14M38 20c4-5 0-7 3-12" fill="none" stroke="#ffb03b" stroke-width="3.5" stroke-linecap="round"/></svg>
+</div>
+<div id="courses" role="group" aria-label="Pick a track"></div>
 <div id="start"><div id="picker" role="group" aria-label="Pick a dinosaur"></div><button id="go" class="big" aria-label="Start"><svg viewBox="0 0 60 60"><path d="M18 9 50 30 18 51z" fill="#fff6df" stroke="#fff6df" stroke-width="6" stroke-linejoin="round"/></svg></button></div>
-<div id="finish"><button id="dinos" aria-label="Pick another dinosaur"></button><button id="again" class="big" aria-label="Race again"><svg viewBox="0 0 60 60"><path d="M47 20A21 21 0 1 0 51 33" fill="none" stroke="#fff6df" stroke-width="8" stroke-linecap="round"/><path d="M52 6v18H34z" fill="#fff6df" stroke="#fff6df" stroke-width="3" stroke-linejoin="round"/></svg></button></div>
+<div id="finish"><button id="dinos" aria-label="Pick another dinosaur"></button><button id="again" class="big" aria-label="Race again"><svg viewBox="0 0 60 60"><path d="M47 20A21 21 0 1 0 51 33" fill="none" stroke="#fff6df" stroke-width="8" stroke-linecap="round"/><path d="M52 6v18H34z" fill="#fff6df" stroke="#fff6df" stroke-width="3" stroke-linejoin="round"/></svg></button><button id="next" aria-label="Next race"><span id="where"></span><svg viewBox="0 0 40 40"><path d="M6 14h13V5l17 15-17 15v-9H6z" fill="#fff6df" stroke="#fff6df" stroke-width="3" stroke-linejoin="round"/></svg></button></div>
 <p id="wait">Sculpting dinosaurs. If nothing appears, this browser can't draw 3D pages.</p>
 <script type="module" src="/src/main.ts"></script>
 </body>

@@ -1,4 +1,4 @@
-import { BufferAttribute, Color, CylinderGeometry, DoubleSide, IcosahedronGeometry, PlaneGeometry, type BufferGeometry } from 'three'
+import { BufferAttribute, Color, CylinderGeometry, DoubleSide, IcosahedronGeometry, PlaneGeometry, BufferGeometry } from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
 import { fern } from '../../world/plants'
@@ -29,8 +29,10 @@ export function giant(random: () => number, full: boolean): Part {
   return painted(full, [[mergeGeometries([trunk, ...roots]), '#6e543a'], [leafyBalls(CROWN, random, full, 0.6), '#3f9440'], [mergeGeometries(vines), '#5a9a3a']])
 }
 
+export type Piece = [shape: BufferGeometry, color: string]
+
 /** Joins shapes of different colors into one, because drawing one is quicker than drawing several. */
-function painted(full: boolean, pieces: [shape: BufferGeometry, color: string][]): Part {
+export function painted(full: boolean, pieces: Piece[]): Part {
   const shapes = pieces.map(([shape, color]) => {
     const { count } = shape.getAttribute('position')
     const rgb = new Color(color).toArray()
@@ -38,7 +40,7 @@ function painted(full: boolean, pieces: [shape: BufferGeometry, color: string][]
   })
   const material = matte(full, '#ffffff', null, DoubleSide)
   material.vertexColors = true
-  return { shape: mergeGeometries(shapes), material }
+  return { shape: shapes.length ? mergeGeometries(shapes) : new BufferGeometry(), material }
 }
 
 function leafyBalls(balls: Ball[], random: () => number, full: boolean, flat: number): BufferGeometry {
