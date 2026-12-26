@@ -1,7 +1,8 @@
 import { WebGLRenderer } from 'three'
 import { Race } from './race/race'
+import { SpeedMeter } from './speed'
 
-/** Add ?light or ?full to the address to choose how much detail to draw. */
+/** Add ?light or ?full to the address to choose how much detail to draw, and ?speed to see how fast it runs. */
 const asked = new URLSearchParams(location.search)
 const full = asked.has('full') || !(asked.has('light') || /Android|Silk/.test(navigator.userAgent))
 
@@ -17,12 +18,15 @@ addEventListener('resize', resize)
 resize()
 
 const step = (dt: number) => race.step(dt, innerWidth / innerHeight)
+const meter = asked.has('speed') ? new SpeedMeter(race, renderer, full ? 'full' : 'light') : undefined
 let last = performance.now()
 renderer.setAnimationLoop((time) => {
-  step(Math.min(0.1, Math.max(0, (time - last) / 1000)))
+  const [gap, began] = [time - last, performance.now()]
+  step(Math.min(0.1, Math.max(0, gap / 1000)))
+  meter?.frame(gap, performance.now() - began)
   last = time
 })
 document.body.classList.add('ready')
 
 /** For looking around from the console, where an unattended page hardly draws by itself. */
-Object.assign(window, { game: { race, step, renderer } })
+Object.assign(window, { game: { race, step, renderer, meter } })
