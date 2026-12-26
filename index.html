@@ -21,13 +21,14 @@ button:focus-visible { outline: 5px solid var(--ink); outline-offset: 4px; }
 #laps .cloth { fill: var(--cream); }
 #laps .done .cloth { fill: var(--red); }
 
-#mute, #home { position: fixed; top: 18px; left: 20px; width: 52px; aspect-ratio: 1; padding: 9px; border-radius: 50%; background: var(--cream); box-shadow: 0 4px 0 #b98a5a; z-index: 1; }
+#mute, #home, #full { position: fixed; top: 18px; left: 20px; width: 52px; aspect-ratio: 1; padding: 9px; border-radius: 50%; background: var(--cream); box-shadow: 0 4px 0 #b98a5a; z-index: 1; }
 #mute[aria-pressed=true] { opacity: .75; }
 #mute[aria-pressed=true] .waves, #mute[aria-pressed=false] .cross { display: none; }
 /* Below the flags. */
 body:not([data-stage=start]) :is(#mute, #home) { top: 78px; }
-#home { left: 86px; }
-@media (max-aspect-ratio: 1) { [data-stage=start] #mute { top: calc(3% + max(58px, 13.5vmin) + 24px); } }
+#home, #full { left: 86px; }
+#full[aria-pressed=true] .grow, #full[aria-pressed=false] .shrink { display: none; }
+@media (max-aspect-ratio: 1) { [data-stage=start] :is(#mute, #full) { top: calc(3% + max(58px, 13.5vmin) + 24px); } }
 
 #place { position: fixed; top: 14px; right: 24px; width: clamp(68px, 13vmin, 104px); aspect-ratio: 1; display: grid; place-content: center; border-radius: 50%; background: var(--cream); border: 6px solid #b98a5a; color: var(--ink); font: 900 clamp(38px, 8vmin, 64px)/1 "Arial Rounded MT Bold", "Arial Black", system-ui, sans-serif; pointer-events: none; }
 #place[data-place="1"] { background: #ffd23c; border-color: #e09b12; }
@@ -44,7 +45,7 @@ body:not([data-stage=start]) :is(#mute, #home) { top: 78px; }
 
 .arrow { position: fixed; bottom: 26px; width: clamp(56px, 11vmin, 92px); height: auto; aspect-ratio: 1; pointer-events: none; }
 #left { left: 22px; }
-/* Fingers steer right anywhere in the right half of the page, so the arrow has to be in that half too. */
+/* Fingers steer right anywhere to the right of the racer, so the arrow has to be there too. */
 #right { right: calc(clamp(104px, 21vmin, 168px) + 44px); }
 
 #power { position: fixed; right: 24px; bottom: 24px; width: clamp(104px, 21vmin, 168px); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--red) var(--charge, 100%), #7d6a58 0); }
@@ -75,7 +76,7 @@ body:not([data-stage=start]) :is(#mute, #home) { top: 78px; }
 .big { flex: none; width: clamp(110px, 24vmin, 200px); aspect-ratio: 1; border-radius: 50%; background: var(--red); padding: 3.6vmin; box-shadow: 0 9px 0 #8c2417; }
 .big:active { transform: translateY(6px); box-shadow: 0 3px 0 #8c2417; }
 [data-stage=start] :is(#laps, #home, #place, #power, .arrow), [data-stage=finish] :is(#home, #place, #power, .arrow) { display: none; }
-body:not([data-stage=start]) :is(#start, #courses), body:not([data-stage=finish]) :is(#finish, #medal) { display: none; }
+body:not([data-stage=start]) :is(#start, #courses, #full), body:not([data-stage=finish]) :is(#finish, #medal) { display: none; }
 #wait { position: fixed; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; font: 600 20px system-ui, sans-serif; color: var(--ink); }
 .ready #wait { display: none; }
 </style>
@@ -84,6 +85,7 @@ body:not([data-stage=start]) :is(#start, #courses), body:not([data-stage=finish]
 <canvas id="stage" aria-label="A dinosaur race"></canvas>
 <div id="laps"><svg viewBox="0 0 40 40"><path d="M9 4v33" stroke="#fff6df" stroke-width="7" stroke-linecap="round"/><path d="M9 4v33" stroke="#0d3b3e" stroke-width="4" stroke-linecap="round"/><path class="cloth" d="M11 6c8-4 14 4 23 0v16c-9 4-15-4-23 0z" stroke="#0d3b3e" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
 <button id="mute" aria-label="No sound" aria-pressed="false"><svg viewBox="0 0 40 40" fill="none" stroke="#0d3b3e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15h7l10-9v28l-10-9H5z" fill="#0d3b3e"/><path class="waves" d="M28 14c3 4 3 8 0 12M33 9c6 7 6 15 0 22"/><path class="cross" d="m28 15 9 10m0-10-9 10" stroke="#d5402b"/></svg></button>
+<button id="full" aria-label="Full screen" aria-pressed="false" hidden><svg viewBox="0 0 40 40" fill="none" stroke="#0d3b3e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path class="grow" d="M15 6H6v9M25 6h9v9M15 34H6v-9M25 34h9v-9"/><path class="shrink" d="M6 14h8V6M34 14h-8V6M6 26h8v8M34 26h-8v8"/></svg></button>
 <button id="home" aria-label="Back to the start screen"><svg viewBox="0 0 40 40" stroke="#0d3b3e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18v16h22V18" fill="#fff6df"/><path d="M4 20 20 6l16 14z" fill="#d5402b"/><path d="M17 34v-8h6v8" fill="#0d3b3e"/></svg></button>
 <div id="place"></div>
 <svg id="medal" viewBox="0 0 100 120" role="img" aria-label="Your place"><path d="M22 0h22l14 40H36zM78 0H56L42 40h22z" fill="#d5402b" stroke="#0d3b3e" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="76" r="40" fill="var(--metal)" stroke="#0d3b3e" stroke-width="4"/><circle cx="50" cy="76" r="31" fill="none" stroke="#fff6df" stroke-width="3" opacity=".7"/><text x="50" y="94" text-anchor="middle" font-family="Arial Rounded MT Bold, Arial Black, system-ui, sans-serif" font-weight="900" font-size="50" fill="#0d3b3e"></text></svg>

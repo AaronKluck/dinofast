@@ -2,16 +2,24 @@
 const FULL = 0.28
 /** Around the middle, the car goes straight. */
 const REST = 0.03
+/** How far a finger can be from the middle and still go straight, as a part of the page's shorter side. That is about the body of the racer, without the wheels. */
+const RACER = 0.07
+
+/** Where a finger steers: -1 (left), 1 (right), or 0 on the racer, which is always in the middle of the page. */
+export function sideOf(x: number, width: number, height: number): number {
+  const off = x - width / 2
+  return Math.abs(off) <= RACER * Math.min(width, height) ? 0 : Math.sign(off)
+}
 
 /**
  * Steering and the power, from whatever is there:
  * a mouse or touchpad (steers towards the cursor, click for the power), arrow keys and the space bar,
- * or fingers (hold the left or right half of the page, and tap the power button).
+ * or fingers (hold the page to the left or right of the racer, and tap the power button).
  */
 export class Controls {
   private cursor = 0
   private readonly keys = new Set<string>()
-  /** -1 or 1 for each finger that is down. */
+  /** Where each finger that is down steers. */
   private readonly fingers = new Map<number, number>()
 
   constructor(
@@ -38,16 +46,20 @@ export class Controls {
 
   private press(e: PointerEvent): void {
     if (e.pointerType === 'mouse') this.usePower()
-    else this.fingers.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1)
+    else this.touch(e)
   }
 
   private move(e: PointerEvent): void {
     if (e.pointerType !== 'mouse') {
-      if (this.fingers.has(e.pointerId)) this.fingers.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1)
+      if (this.fingers.has(e.pointerId)) this.touch(e)
       return
     }
     const off = e.clientX / innerWidth - 0.5
     this.cursor = Math.sign(off) * Math.min(1, Math.max(0, Math.abs(off) - REST) / (FULL - REST))
+  }
+
+  private touch(e: PointerEvent): void {
+    this.fingers.set(e.pointerId, sideOf(e.clientX, innerWidth, innerHeight))
   }
 
   private key(e: KeyboardEvent): void {

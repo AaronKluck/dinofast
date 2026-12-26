@@ -1,4 +1,5 @@
 import { WebGLRenderer } from 'three'
+import { fillScreen } from './fullscreen'
 import { Race } from './race/race'
 import { SpeedMeter } from './speed'
 
@@ -16,6 +17,7 @@ function resize(): void {
 }
 addEventListener('resize', resize)
 resize()
+fillScreen()
 
 const step = (dt: number) => race.step(dt, innerWidth / innerHeight)
 const meter = asked.has('speed') ? new SpeedMeter(race, renderer, full ? 'full' : 'light') : undefined
