@@ -31,11 +31,12 @@ interface Print {
 type Random = () => number
 
 /** Everything that others left on the ground: tire marks from older races, footprints, leaves, bones and so on. */
-export function buildGround({ id, track }: Course, full: boolean): Mesh {
+export function buildGround(course: Course, full: boolean): Mesh {
+  const { id, track } = course
   const [flat, random, marks] = [new Flat(), dice(id.length * 7), MARKS[id]]
   const prints = [
     ...marks.scattered.flatMap((mark) => scatter(track, mark, random)),
-    ...(marks.fringe ? fringes(track, marks.fringe, random) : []),
+    ...(marks.fringe ? fringes(course, marks.fringe, random) : []),
     ...skids(track, marks.rubber, random),
     ...marks.walkers.flatMap((walker, i) => trails(track, walker, marks.prints, i / marks.walkers.length, random)),
   ]
@@ -60,11 +61,12 @@ function scatter(track: Track, { stamp, color, strength, often, size, long = 1, 
 }
 
 /** Grass over the edges, in some places more than in others, but not over curbs. */
-function fringes(track: Track, color: string, random: Random): Print[] {
+function fringes(course: Course, color: string, random: Random): Print[] {
+  const { track } = course
   const places = Array.from({ length: Math.round(track.length / 2.4) }, (_, i) => i * 2.4 + random())
   return [-1, 1].flatMap((right) =>
     places
-      .filter((distance) => !hasCurb(track, distance) && random() < 0.8)
+      .filter((distance) => !hasCurb(course, distance) && random() < 0.8)
       .map((distance) => {
         const wide = 1 + random() * 1.3
         // It grows in from the right, so on the left it has to be turned around.

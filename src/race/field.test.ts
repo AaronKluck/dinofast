@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dice } from '../world/random'
-import { COURSES } from './courses'
+import { COURSES, type Course } from './courses'
 import { paces } from './difficulty'
 import { steerWell } from './driving'
 import { Field, LAPS } from './field'
@@ -13,16 +13,16 @@ const DT = 1 / 60
 type Player = (field: Field, time: number) => number
 
 /** The place of a pretend player at the finish. */
-function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP, track = JUNGLE): number {
-  const field = new Field(track, paces(losses), seed, powersFor(power, seed))
+function race(play: Player, losses = 0, seed = 1, power: Power = CHOMP, { track, water }: Pick<Course, 'track' | 'water'> = { track: JUNGLE }): number {
+  const field = new Field(track, paces(losses), seed, powersFor(power, seed), water)
   for (let time = 0; !field.player.finished && time < 400; time += DT) field.tick(play(field, time), DT)
   return field.player.finished!
 }
 
-/** Steers well, goes around slower cars, and uses the power when someone is in reach. */
+/** Steers well, goes around slower cars and water, and uses the power when someone is in reach. */
 const goodOn = (track: Track): Player => (field) => {
   if (field.tempting(field.player)) field.usePower(field.player)
-  return steerWell(field.player.car, track, passing(field.player, field))
+  return steerWell(field.player.car, track, passing(field.player, field) ?? field.water?.dryLane(field.player.car))
 }
 const good = goodOn(JUNGLE)
 
@@ -67,13 +67,13 @@ describe('a fair race', () => {
   })
 })
 
-describe.each(COURSES.map(({ id, track }) => [id, track] as const))('a race on the %s track', (_, track) => {
+describe.each(COURSES.map((course) => [course.id, course] as const))('a race on the %s track', (_, course) => {
   const seeds = [0, 1, 2, 3, 4, 5]
   it('is usually won by driving well', () => {
-    expect(seeds.filter((seed) => race(goodOn(track), 0, seed, CHOMP, track) === 1).length).toBeGreaterThanOrEqual(4)
+    expect(seeds.filter((seed) => race(goodOn(course.track), 0, seed, CHOMP, course) === 1).length).toBeGreaterThanOrEqual(4)
   })
   it('is not won by random tapping', () => {
-    for (const seed of seeds.slice(1, 4)) expect(race(wild(seed), 4, seed, CHOMP, track)).toBeGreaterThan(1)
+    for (const seed of seeds.slice(1, 4)) expect(race(wild(seed), 4, seed, CHOMP, course)).toBeGreaterThan(1)
   })
 })
 

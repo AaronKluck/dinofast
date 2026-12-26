@@ -7,7 +7,7 @@ import { vary } from './barriers'
  * Scenery is grouped by distance along the road, so that groups out of view are not drawn. Simple shapes have
  * longer groups, because drawing a few too many of them is quicker than drawing more groups.
  */
-const STRETCH = { simple: 220, detailed: 70 }
+const STRETCH = { simple: 220, detailed: 105 }
 /** Up to this many corners, a shape is simple. */
 const SIMPLE = 300
 

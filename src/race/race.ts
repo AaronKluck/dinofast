@@ -107,7 +107,7 @@ export class Race {
   private newField(): Field {
     const [rivals, seed] = [paces(losses()), Math.floor(Math.random() * 1000)]
     this.racers = lineUp(this.menu.dinos.chosen, rivals.length, seed)
-    return new Field(this.track, rivals, seed, this.racers.map(({ id }) => POWERS[id]))
+    return new Field(this.track, rivals, seed, this.racers.map(({ id }) => POWERS[id]), this.menu.courses.chosen.water)
   }
 
   /** Goes to the chosen course. */
@@ -149,9 +149,9 @@ export class Race {
   private showCars(dt: number): void {
     const { car } = this.field.player
     if (this.stage === 'start') showOff(this.field.player, dt)
-    const dusty = this.cast.update(this.field, this.racers, this.track, this.time)
+    const wheels = this.cast.update(this.field, this.racers, this.track, this.time)
     // They would be in front of the camera.
     if (this.stage === 'start') this.cast.hideAllBut(this.menu.dinos.chosen)
-    this.setting.update(this.track.beside(car.distance, car.side), dusty, dt)
+    this.setting.update(this.track.beside(car.distance, car.side), wheels, dt)
   }
 }

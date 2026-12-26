@@ -50,6 +50,12 @@ export class Track {
     return { x: x + Math.sin(angle) * side, z: z + Math.cos(angle) * side, angle }
   }
 
+  /** How far it is from one distance to another, the short way around the lap. Negative is behind. */
+  between(from: number, to: number): number {
+    const { length } = this
+    return wrap(to - from + length / 2, length) - length / 2
+  }
+
   /** How far a point is from the middle of the road. */
   distanceTo(x: number, z: number): number {
     return this.nearest(x, z).away

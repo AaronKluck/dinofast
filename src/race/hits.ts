@@ -1,6 +1,6 @@
 import type { Car } from './driving'
 import type { Entrant } from './field'
-import { during, isUntouchable, SPIN } from './power'
+import { during, isAloft, isDizzy, isUntouchable, SKID, SPIN } from './power'
 
 /** Where a car can be reached, measured between the middles of the cars. */
 export interface Reach {
@@ -31,6 +31,13 @@ export function hit(other: Entrant): void {
   other.car.speed *= SPIN.speed
   // Whatever it was doing is over.
   other.spent = true
+}
+
+/** Makes a car slide for a moment. That is much less bad than being hit, so whatever it was doing goes on. */
+export function skid(other: Entrant): void {
+  if (other.power.swims || isAloft(other) || isDizzy(other) || other.sinceSkid < SKID.safe) return
+  other.sinceSkid = 0
+  other.car.speed *= SKID.speed
 }
 
 const clamp = (value: number, most: number) => Math.max(-most, Math.min(most, value))

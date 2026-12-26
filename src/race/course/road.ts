@@ -1,13 +1,14 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type BufferGeometry, type CanvasTexture } from 'three'
+import { Group, Mesh, type BufferGeometry, type CanvasTexture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
 import { noise } from '../../world/noise'
 import type { Course } from '../courses'
 import { ROAD, type Track } from '../track'
+import { HALF } from '../water'
 import { withGlow } from './land'
 import { Flat } from './shape'
 import { paintSurface, SURFACES } from './surfaces'
-import { paintTexture, stretched } from './textures'
+import { paintTexture } from './textures'
 
 /** The road is made of pieces this long, with corners at these places across it. */
 const ROW = 1.5
@@ -15,22 +16,24 @@ const LANES = [-ROAD, -ROAD / 2, 0, ROAD / 2, ROAD]
 /** Only bends that are at least this sharp have curbs. */
 const SHARP = 0.012
 
-/** The road, curbs in its bends, and the start line. */
-export function buildRoad({ id, track }: Course, full: boolean): Group {
+/** The road, and curbs in its bends. */
+export function buildRoad(course: Course, full: boolean): Group {
+  const { id, track } = course
   const { road, curb } = SURFACES[id]
   const surface = matte(full, '#ffffff', paintSurface(road, full))
   surface.vertexColors = true
   const strip = new Mesh(ribbon(track, LANES, 0.03, () => true, tone()), withGlow(surface, id, full))
-  const curbs = new Mesh(mergeGeometries([-1, 1].map((side) => buildCurb(track, side))), matte(full, '#ffffff', stripes(curb)))
+  const curbs = new Mesh(mergeGeometries([-1, 1].map((side) => buildCurb(course, side))), matte(full, '#ffffff', stripes(curb)))
   for (const mesh of [strip, curbs]) mesh.receiveShadow = full
-  return new Group().add(strip, curbs, startLine(track, full))
+  return new Group().add(strip, curbs)
 }
 
-export const hasCurb = (track: Track, distance: number): boolean => [-9, 0, 9].some((d) => Math.abs(track.at(distance + d).bend) > SHARP)
+export const hasCurb = ({ track, water }: Course, distance: number): boolean =>
+  !water?.fordNear(distance, HALF + 2) && [-9, 0, 9].some((d) => Math.abs(track.at(distance + d).bend) > SHARP)
 
-function buildCurb(track: Track, side: number): BufferGeometry {
+function buildCurb(course: Course, side: number): BufferGeometry {
   const lanes = [ROAD - 0.25, ROAD + 0.35].map((lane) => lane * side)
-  return ribbon(track, side < 0 ? lanes.reverse() : lanes, 0.07, (at) => hasCurb(track, at))
+  return ribbon(course.track, side < 0 ? lanes.reverse() : lanes, 0.07, (at) => hasCurb(course, at))
 }
 
 /** Lighter and darker places on the road, in big and small spots. */
@@ -68,24 +71,4 @@ function stripes([one, other]: [string, string]): CanvasTexture {
       c.fillRect(i * 8, 0, 8, 64)
     }
   })
-}
-
-/** A checkered line, and a banner to drive under. */
-function startLine(track: Track, full: boolean): Group {
-  const group = new Group()
-  const { x, z, angle } = track.at(0)
-  group.position.set(x, 0, z)
-  group.rotation.y = angle
-  const checks = paintTexture(128, (c) => {
-    c.fillStyle = '#f6efdf'
-    c.fillRect(0, 0, 128, 128)
-    c.fillStyle = '#22262b'
-    for (let i = 0; i < 64; i++) if ((i + Math.floor(i / 8)) % 2) c.fillRect((i % 8) * 16, Math.floor(i / 8) * 16, 16, 16)
-  })
-  const line = new Mesh(new PlaneGeometry(3, ROAD * 2).rotateX(-Math.PI / 2).translate(0, 0.05, 0), matte(full, '#ffffff', stretched(checks, 1, 4)))
-  const banner = new Mesh(new BoxGeometry(0.3, 1.7, ROAD * 2 + 3).translate(0, 6.6, 0), matte(full, '#ffffff', stretched(checks, 8, 1)))
-  const posts = [-1, 1].map((side) => new CylinderGeometry(0.28, 0.36, 7.6, 10).translate(0, 3.8, (ROAD + 1.4) * side))
-  const wood = new Mesh(mergeGeometries(posts), matte(full, '#8a5a33'))
-  for (const mesh of [banner, wood]) mesh.castShadow = full
-  return group.add(line, banner, wood)
 }

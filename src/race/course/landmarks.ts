@@ -2,7 +2,7 @@ import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry,
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dice } from '../../world/random'
 import type { Biome, Course } from '../courses'
-import type { Track } from '../track'
+import { HALF } from '../water'
 import { painted, type Piece } from './trees'
 
 /** Around the middle of where it stands. x is along the road, and z is to the right. */
@@ -106,10 +106,11 @@ export const THROUGH: Record<Biome, [at: number, landmark: Landmark][]> = {
 }
 
 /** Big things to remember a place by. */
-export function buildLandmarks({ id, track }: Course, full: boolean): Group {
+export function buildLandmarks(course: Course, full: boolean): Group {
+  const { id, track } = course
   const random = dice(41)
   const { material } = painted(full, [])
-  const placed = [...THROUGH[id].map(([part, landmark]) => ({ landmark, distance: part * track.length, side: 0, turn: 0 })), ...beside(track, BESIDE[id], random)]
+  const placed = [...THROUGH[id].map(([part, landmark]) => ({ landmark, distance: part * track.length, side: 0, turn: 0 })), ...beside(course, random)]
   const shapes = placed.map(({ landmark, distance, side, turn }) => {
     const { x, z, angle } = track.beside(distance, side)
     const at = new Matrix4().makeRotationY(angle + turn).setPosition(x, 0, z)
@@ -120,12 +121,13 @@ export function buildLandmarks({ id, track }: Course, full: boolean): Group {
     const near = shapes.filter(({ distance }) => distance >= from && distance < from + STRETCH)
     if (near.length) group.add(new Mesh(mergeGeometries(near.map(({ shape }) => shape)), material))
   }
-  for (const mesh of group.children) mesh.castShadow = mesh.receiveShadow = full
+  for (const mesh of group.children) mesh.receiveShadow = full
   return group
 }
 
-/** One of these every now and then, wherever no other part of the road is close. */
-function beside(track: Track, landmarks: Landmark[], random: () => number) {
+/** One every now and then, wherever no other part of the road and no river is close. */
+function beside({ id, track, water }: Course, random: () => number) {
+  const landmarks = BESIDE[id]
   const places = Array.from({ length: Math.ceil(track.length / APART) }, (_, i) => ({
     landmark: landmarks[Math.floor(random() * landmarks.length)],
     distance: i * APART + random() * 14,
@@ -134,6 +136,6 @@ function beside(track: Track, landmarks: Landmark[], random: () => number) {
   }))
   return places.filter(({ distance, side }) => {
     const { x, z } = track.beside(distance, side)
-    return track.distanceTo(x, z) > 11.5
+    return track.distanceTo(x, z) > 11.5 && !(water && water.away(x, z) < HALF + 3.5)
   })
 }

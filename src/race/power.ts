@@ -8,6 +8,9 @@ export const SPIN = { lasts: 1.1, safe: 3.5, speed: 0.35 }
 /** In a puddle, a car slides for this long and can hardly steer. It cannot slip again until it is `safe`. */
 export const SKID = { lasts: 0.8, safe: 2.5, speed: 0.72, grip: 0.15 }
 
+/** In the middle of a river, cars get up to this part of their speed. */
+const WADING = 0.62
+
 /** Seconds that a flyer stays safe after it comes down. */
 const LANDING = 1
 
@@ -24,6 +27,8 @@ export interface Power {
   automatic?: boolean
   /** This power cannot be used at all unless it is `tempting`. */
   needsPrey?: boolean
+  /** Rivers do not slow it down, and it does not slip on puddles. */
+  swims?: boolean
   /** Whether this is a good moment to press the button. */
   tempting(self: Entrant, others: Entrant[]): boolean
   /** Called all the time while the car drives, to aim and to strike others. */
@@ -55,7 +60,8 @@ export const topSpeed = (entrant: Entrant): number => RULES.topSpeed * topPace(e
 /** The same, as a part of the normal top speed. */
 export function topPace(entrant: Entrant): number {
   if (isDizzy(entrant)) return SPIN.speed
-  return entrant.pace * (isDashing(entrant) ? entrant.power.boost : 1)
+  const wading = entrant.power.swims ? 1 : 1 - entrant.depth * (1 - WADING)
+  return entrant.pace * wading * (isDashing(entrant) ? entrant.power.boost : 1)
 }
 
 export const during = ([from, to]: [number, number], time: number) => time >= from && time < to

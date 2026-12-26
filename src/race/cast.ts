@@ -12,6 +12,15 @@ export function lineUp(player: RacerInfo, rivals: number, seed: number): RacerIn
   return [...others.sort((a, b) => a.order - b.order).slice(0, rivals).map(({ racer }) => racer), player]
 }
 
+/** Where wheels touch the ground, and throw up dirt or water. */
+export interface Wheels {
+  dry: Vector3[]
+  wet: Vector3[]
+}
+
+/** Seconds that a car splashes when it slips on a puddle. */
+const SPLASHING = 0.35
+
 /** Shows everyone in the race. */
 export class Cast {
   private readonly actors: Map<RacerInfo, Actor>
@@ -20,17 +29,19 @@ export class Cast {
     this.actors = new Map(RACERS.map((racer) => [racer, new Actor(scene, racer, full)]))
   }
 
-  /** Shows the cars where they are in the field. `racers` is in the same order. Returns where wheels throw up dirt. */
-  update(field: Field, racers: RacerInfo[], track: Track, time: number): Vector3[] {
+  /** Shows the cars where they are in the field. `racers` is in the same order. */
+  update(field: Field, racers: RacerInfo[], track: Track, time: number): Wheels {
+    const wheels: Wheels = { dry: [], wet: [] }
     for (const actor of this.actors.values()) actor.hide()
     const headOf = (target?: Entrant) => target && racers[field.entrants.indexOf(target)].headHeight * (1 - ducking(target.sinceBonk))
-    return field.entrants.flatMap((entrant, i) => {
+    field.entrants.forEach((entrant, i) => {
       const actor = this.actors.get(racers[i])!
       actor.jumpOn(headOf(entrant.target))
       actor.update(entrant, field.canUse(entrant), track, time)
-      actor.hideUnlessNear(entrant, field.player, track.length)
-      return actor.dustPlaces(entrant)
+      actor.hideUnlessNear(entrant, field.player, track)
+      wheels[entrant.depth > 0 || entrant.sinceSkid < SPLASHING ? 'wet' : 'dry'].push(...actor.wheels(entrant))
     })
+    return wheels
   }
 
   /** How far this racer is above the ground. */

@@ -8,6 +8,9 @@ import { isAloft, SKID, SPIN } from './power'
 import { Spill } from './spill'
 import type { Track } from './track'
 
+/** How far cars sink into the river. */
+const DEEP = 0.3
+
 /** How far a car can be behind or ahead of the camera's car and still be worth drawing. */
 const SEEN = { behind: 14, ahead: 190 }
 
@@ -58,15 +61,14 @@ export class Actor {
   }
 
   /** Leaves out cars that the camera cannot see. */
-  hideUnlessNear(self: Entrant, watched: Entrant, lap: number): void {
-    const ahead = self.car.distance - watched.car.distance
+  hideUnlessNear(self: Entrant, watched: Entrant, track: Track): void {
     // Someone a lap ahead or behind can still be close by.
-    const near = ahead - Math.round(ahead / lap) * lap
-    this.rider.visible = near > -SEEN.behind && near < SEEN.ahead
+    const ahead = track.between(watched.car.distance, self.car.distance)
+    this.rider.visible = ahead > -SEEN.behind && ahead < SEEN.ahead
   }
 
   /** Where the back wheels touch the ground, or nothing if the car is out of view, in the air or hardly moving. */
-  dustPlaces(entrant: Entrant): Vector3[] {
+  wheels(entrant: Entrant): Vector3[] {
     if (!this.rider.visible || entrant.car.speed < 8 || isAloft(entrant)) return []
     this.rider.updateMatrixWorld()
     const { x, z, r } = this.racer.axles[0]
@@ -74,7 +76,7 @@ export class Actor {
   }
 
   /** Puts the car on the road, with its leaning, shaking and spinning. */
-  private place({ car, sinceSpin, sinceSkid }: Entrant, track: Track): void {
+  private place({ car, sinceSpin, sinceSkid, depth }: Entrant, track: Track): void {
     const { x, z, angle } = track.beside(car.distance, car.side)
     const fast = car.speed / RULES.topSpeed
     const wobble = Math.exp(-car.sinceBump * 4) * Math.sin(car.sinceBump * 26)
@@ -82,7 +84,7 @@ export class Actor {
     const slide = Math.min(1, sinceSkid / (SKID.lasts + 0.3))
     const fishtail = 0.55 * Math.sin(slide * Math.PI * 3) * (1 - slide)
     const jolt = Math.sin(car.distance * 0.9)
-    this.rider.position.set(x, 0.05 + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
+    this.rider.position.set(x, 0.05 - depth * DEEP + Math.abs(jolt) * 0.05 * fast + Math.sin(Math.PI * Math.min(1, spin * 2)) * 0.9, z)
     // Two whole turns, quick at first.
     this.rider.rotation.set(car.heading * 0.12 * fast + wobble * 0.12, angle + car.heading + fishtail + (1 - (1 - spin) ** 2) * Math.PI * 4, jolt * 0.008 * fast)
   }

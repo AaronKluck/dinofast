@@ -1,14 +1,14 @@
+import { bump } from './bump'
 import { drive, newCar, steerWell, type Car } from './driving'
+import { skid } from './hits'
 import { begin, dash, isAloft, isDizzy, isReady, isSkidding, SKID, topPace, type Power } from './power'
 import { CHOMP } from './powers'
 import { planRival, type Rival } from './rival'
 import type { Track } from './track'
+import type { Water } from './water'
 
 export const LAPS = 3
 
-/** How close two cars can get, measured between their middles, along and across the road. */
-const LONG = 4.6
-const WIDE = 2.4
 /** Where the cars wait at the start. */
 export const SLOTS: [behind: number, side: number][] = [[5, -2.8], [5, 2.8], [12, -2.8], [12, 2.8], [19, 0]]
 
@@ -24,6 +24,8 @@ export interface Entrant {
   sinceBonk: number
   /** Seconds since it slipped on a puddle. */
   sinceSkid: number
+  /** How deep it is in a river, from 0 to 1. */
+  depth: number
   /** Where the puddle is that it left on the road. */
   puddle?: { distance: number; side: number }
   /** Who this use of the power is after, and whether it has done all it can. */
@@ -47,6 +49,7 @@ export class Field {
     paces: number[],
     seed = 1,
     powers: Power[] = [],
+    readonly water?: Water,
   ) {
     const rivals = paces.map((pace, i) => this.enter(i, pace, powers[i], planRival(seed * 100 + i)))
     this.entrants = [...rivals, this.enter(paces.length, 1, powers[paces.length])]
@@ -88,7 +91,7 @@ export class Field {
 
   private enter(slot: number, pace: number, power: Power = CHOMP, rival?: Rival): Entrant {
     const [behind, side] = SLOTS[slot]
-    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, spent: true, towards: 0 }
+    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, depth: 0, spent: true, towards: 0 }
   }
 
   private move(entrant: Entrant, playerSteer: number, dt: number): void {
@@ -99,6 +102,13 @@ export class Field {
     const steer = this.steering(entrant, playerSteer, dt)
     if (!isDizzy(entrant)) dash(entrant, dt)
     drive(entrant.car, steer * grip(entrant), this.track, dt, topPace(entrant), isAloft(entrant))
+    this.getWet(entrant)
+  }
+
+  /** The river slows cars down, and puddles make them skid. Flyers stay dry. */
+  private getWet(entrant: Entrant): void {
+    entrant.depth = (!isAloft(entrant) && this.water?.depth(entrant.car)) || 0
+    if (this.water?.inPuddle(entrant.car)) skid(entrant)
   }
 
   private steering(entrant: Entrant, playerSteer: number, dt: number): number {
@@ -124,28 +134,3 @@ export class Field {
 
 /** How much of the steering works. */
 const grip = (entrant: Entrant): number => (isDizzy(entrant) ? 0 : isSkidding(entrant) ? SKID.grip : 1)
-
-/** Cars that touch slide apart sideways. If one drives into the back of the other, it has to slow down. */
-function bump(a: Car, b: Car): void {
-  const long = LONG - Math.abs(a.distance - b.distance)
-  const wide = WIDE - Math.abs(a.side - b.side)
-  if (long <= 0 || wide <= 0) return
-  const [left, right] = a.side < b.side ? [a, b] : [b, a]
-  const [back, front] = a.distance < b.distance ? [a, b] : [b, a]
-  slideApart(left, right, wide)
-  if (long < wide) holdBack(back, front, long)
-}
-
-function slideApart(left: Car, right: Car, overlap: number): void {
-  const push = Math.min(overlap, 0.1) / 2
-  left.side -= push
-  right.side += push
-  // Neither can keep steering into the other.
-  left.heading = Math.max(left.heading, 0.04)
-  right.heading = Math.min(right.heading, -0.04)
-}
-
-function holdBack(back: Car, front: Car, overlap: number): void {
-  back.speed = Math.min(back.speed, front.speed)
-  back.distance -= Math.min(overlap, 0.05)
-}

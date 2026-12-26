@@ -8,23 +8,27 @@ export interface Rival {
   steer(self: Entrant, field: Field, track: Track, dt: number): number
 }
 
-/** Rivals drift between lanes, go around cars in front of them, and use their power now and then. */
+/** How often a rival looks out for water. */
+const CAREFUL = 0.6
+
+/** Rivals drift between lanes, go around cars in front of them and often around water, and use their power now and then. */
 export function planRival(seed: number): Rival {
   const random = dice(seed + 11)
-  const own = { lane: 0, untilLane: 0, untilPower: 6 + random() * 8 }
+  const own = { lane: 0, careful: true, untilLane: 0, untilPower: 6 + random() * 8 }
   return {
     steer(self, field, track, dt) {
       own.untilLane -= dt
       own.untilPower -= dt
       if (own.untilLane < 0) {
         own.lane = (random() * 2 - 1) * (ROAD - 2)
+        own.careful = random() < CAREFUL
         own.untilLane = 2 + random() * 3
       }
       if (own.untilPower < 0 && field.tempting(self)) {
         field.usePower(self)
         own.untilPower = 9 + random() * 9
       }
-      return steerWell(self.car, track, passing(self, field) ?? own.lane)
+      return steerWell(self.car, track, passing(self, field) ?? (own.careful ? field.water?.dryLane(self.car) : undefined) ?? own.lane)
     },
   }
 }

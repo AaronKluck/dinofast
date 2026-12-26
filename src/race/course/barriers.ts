@@ -11,11 +11,13 @@ const logsAt = (side: number) => {
 }
 
 /** Two rows of bushes along the road, which stop the cars. They grow taller in some places, and leave out where the logs are. */
-export function bushes(track: Track, random: () => number, color: Color): Planted[] {
+export function bushes(track: Track, random: () => number, color: Color, full: boolean): Planted[] {
   const tall = noise(23, 21)
-  return row(track, 2.6, (distance, side) => !logsAt(side)(distance)).map(({ distance, side }) => {
+  // Fewer and bigger ones are quicker to draw.
+  const [apart, least] = full ? [2.6, 0.6] : [3.2, 0.72]
+  return row(track, apart, (distance, side) => !logsAt(side)(distance)).map(({ distance, side }) => {
     const { x, z } = track.beside(distance, (WALL + 1 + random() * 0.6) * side)
-    const size = 0.6 + tall(distance, side * 90) * 0.75 + random() * 0.35
+    const size = least + tall(distance, side * 90) * 0.75 + random() * 0.35
     return { distance, x, z, turn: random() * 6, size, color: vary(color, random) }
   })
 }
