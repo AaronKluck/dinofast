@@ -1,12 +1,13 @@
 import type { RacerInfo } from '../../racers'
-import { COUNTDOWN, type Entrant, type Field } from '../field'
+import { COUNTDOWN, LAPS, type Entrant, type Field } from '../field'
 import { Ears, type Heard } from './ears'
+import type { Tune } from './music'
 import { Speaker } from './speaker'
 
 /** Other cars are half as loud from this far away, and silent from further than they can be heard. */
 const HALF_AS_LOUD = 9
 const HEARD = 60
-/** After the finish, the engines should not drown out the music. */
+/** After the finish, the engines should not drown out the last sounds. */
 const CALM = 0.35
 /** Rivals make enough noise already, so only the player is told about these. */
 const PRIVATE = new Set(['ready', 'bump', 'land'])
@@ -39,6 +40,7 @@ export class Soundtrack {
     this.playLights(scene)
     this.playFinish(scene)
     this.runEngines(scene)
+    this.speaker.music?.play(tuneFor(scene))
   }
 
   private playMoment({ field, racers, stage }: Scene, { moment, entrant }: Heard): void {
@@ -72,6 +74,12 @@ export class Soundtrack {
     engines.own.update(field.player, calm)
     engines.other.update(nearest.entrant, nearest.loud * calm * 0.6, nearest.aside)
   }
+}
+
+/** The music starts when the lights turn green, and is faster in the last lap. The finish has its own sounds. */
+export function tuneFor({ field, stage, sinceGo }: Pick<Scene, 'field' | 'stage' | 'sinceGo'>): Tune | undefined {
+  if (stage !== 'race' || sinceGo < 0) return undefined
+  return field.player.car.distance < (LAPS - 1) * field.track.length ? 'race' : 'final'
 }
 
 /** How loud a car is for the player, and on which side. */

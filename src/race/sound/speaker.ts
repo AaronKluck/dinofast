@@ -1,6 +1,7 @@
 import { memory } from '../memory'
 import * as CALLS from './calls'
 import { Engine } from './engine'
+import { Music } from './music'
 import { soundOf, type SoundName } from './sounds'
 import { play, prepare } from './synth'
 
@@ -15,6 +16,7 @@ interface Running {
   out: GainNode
   own: Engine
   other: Engine
+  music: Music
 }
 
 /** Plays sounds, unless they are turned off. */
@@ -43,6 +45,10 @@ export class Speaker {
     return this.running
   }
 
+  get music(): Music | undefined {
+    return this.running?.music
+  }
+
   /** `loud` goes from 0 to 1, and `aside` from -1 (left) to 1 (right). */
   play(name: SoundName, { racer = '', loud = 1, aside = 0 } = {}): void {
     if (!this.running || this.off) return
@@ -65,6 +71,6 @@ export class Speaker {
     out.connect(new DynamicsCompressorNode(audio, { threshold: -16, ratio: 6 })).connect(audio.destination)
     // One at a time, so that the picture does not stop.
     Object.values(CALLS).forEach((call, i) => setTimeout(() => prepare(call), 150 * i))
-    return { audio, out, own: new Engine(audio, out), other: new Engine(audio, out) }
+    return { audio, out, own: new Engine(audio, out), other: new Engine(audio, out), music: new Music(audio, out) }
   }
 }
