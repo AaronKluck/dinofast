@@ -1,4 +1,4 @@
-# dinorace
+# Dinofast
 A silly racing game for my kid.
 
 - `npm run dev` starts it. The game is at `/`, and the page for looking at racers is at `/viewer.html`.
