@@ -1,6 +1,7 @@
 import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type CanvasTexture, type Color, type Object3D } from 'three'
 import { dice } from '../../world/random'
 import type { Course } from '../courses'
+import { Giants } from '../giants'
 import type { Track } from '../track'
 import { vary } from './barriers'
 import { FLORA } from './flora'
@@ -11,16 +12,19 @@ import { paintPicture } from './textures'
 const [WIDE, HIGH] = [1024, 640]
 /** Two rows of painted cards along the road. The far one fills the gaps in the near one. */
 const ROWS = [{ away: 29, every: 13, size: 1 }, { away: 44, every: 17, size: 1.45 }]
+/** How wide a card is. */
+const WIDTH = 24
 const GREENS: Greens = ['#174a2c', '#2b7536', '#58a23f']
 const SUNNY: Greens = ['#22622f', '#3d8c3a', '#7dbb48']
 
 let map: CanvasTexture | undefined
 
 /** Painted walls of trees and leaves that hide how flat the land is. One flat card is much cheaper than real trees. */
-export function buildThickets({ id, track }: Course, full: boolean): Object3D {
+export function buildThickets({ id, track, hazard }: Course, full: boolean): Object3D {
   map ??= paintPicture(WIDE, HIGH, full ? 1 : 0.5, paintThicket)
-  const card = new PlaneGeometry(24, 15).translate(0, 7, 0)
-  return copies({ shape: card, material: new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }) }, places(track, FLORA[id].walls))
+  const card = new PlaneGeometry(WIDTH, 15).translate(0, 7, 0)
+  const shown = places(track, FLORA[id].walls).filter(({ x, z }) => !(hazard instanceof Giants && hazard.room(x, z) < WIDTH / 2))
+  return copies({ shape: card, material: new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide }) }, shown)
 }
 
 function places(track: Track, { share, color }: { share: number; color: Color }): Planted[] {

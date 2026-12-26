@@ -23,6 +23,8 @@ export interface Cry {
   /** The recording, as a `data:` address. */
   call: string
   loud: number
+  /** Slower than 1 also makes it deeper. */
+  speed?: number
   at?: number
 }
 
@@ -62,8 +64,8 @@ export function play(audio: BaseAudioContext, to: AudioNode, sound: Sound, when 
 }
 
 /** A call that is not unpacked yet starts a little late. */
-async function playCry(audio: BaseAudioContext, to: AudioNode, { call, loud }: Cry, start: number): Promise<void> {
-  const source = new AudioBufferSourceNode(audio, { buffer: await prepare(audio, call) })
+async function playCry(audio: BaseAudioContext, to: AudioNode, { call, loud, speed = 1 }: Cry, start: number): Promise<void> {
+  const source = new AudioBufferSourceNode(audio, { buffer: await prepare(audio, call), playbackRate: speed })
   source.connect(new GainNode(audio, { gain: loud })).connect(to)
   source.start(start)
 }

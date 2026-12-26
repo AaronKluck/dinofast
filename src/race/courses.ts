@@ -1,3 +1,4 @@
+import { Giants } from './giants'
 import { Lava } from './lava'
 import { JUNGLE, Track } from './track'
 import { Water } from './water'
@@ -9,7 +10,7 @@ export interface Course {
   id: Biome
   name: string
   track: Track
-  hazard?: Water | Lava
+  hazard?: Water | Lava | Giants
 }
 
 const WINDING = new Track([
@@ -38,19 +39,19 @@ const LAVA = new Lava(CRATERS, {
   sides: [-1.9, 1.9],
 })
 
+const PLAINS = new Track([
+  [0, 0], [64, 0], [116, -20], [134, -66], [108, -110], [58, -118], [14, -96], [-32, -104], [-78, -130], [-120, -104], [-124, -54], [-88, -14], [-40, 0],
+])
+
+const GIANTS = new Giants(PLAINS, [{ distance: 208, right: 1, first: 1.4 }, { distance: 575, right: -1, first: 3 }])
+
 /** In the order in which they are raced. All of them start with a straight, and fit between the painted trees far away. */
 export const COURSES: Course[] = [
   { id: 'jungle', name: 'Jungle', track: JUNGLE },
   /** Long and winding, with water. */
   { id: 'river', name: 'River', track: WINDING, hazard: RIVER },
-  /** Fast, with wide bends. */
-  {
-    id: 'meadow',
-    name: 'Meadow',
-    track: new Track([
-      [0, 0], [64, 0], [116, -20], [134, -66], [108, -110], [58, -118], [14, -96], [-32, -104], [-78, -130], [-120, -104], [-124, -54], [-88, -14], [-40, 0],
-    ]),
-  },
+  /** Fast, with wide bends, and giants to watch out for. */
+  { id: 'meadow', name: 'Meadow', track: PLAINS, hazard: GIANTS },
   /** The sharpest bends, with lava to jump over. */
   { id: 'volcano', name: 'Volcano', track: CRATERS, hazard: LAVA },
 ]

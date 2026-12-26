@@ -51,6 +51,8 @@ export interface Entrant {
 /** All the cars in a race, and the rules between them. The player is the last one, and starts at the back. */
 export class Field {
   readonly entrants: Entrant[]
+  /** Seconds since the start. */
+  time = 0
 
   /** One rival for each pace. The seed decides what the rivals do. `powers` is in the same order, with the player's last. */
   constructor(
@@ -90,6 +92,7 @@ export class Field {
 
   /** Moves everything by a short time. `steer` is the player's. */
   tick(steer: number, dt: number): void {
+    this.time += dt
     for (const entrant of this.entrants) this.move(entrant, steer, dt)
     for (const entrant of this.entrants) this.act(entrant)
     this.keepApart()
@@ -108,7 +111,7 @@ export class Field {
     const steer = this.steering(entrant, playerSteer, dt)
     if (!isDizzy(entrant)) dash(entrant, dt)
     drive(entrant.car, steer * grip(entrant), this.track, dt, topPace(entrant), isAloft(entrant))
-    this.hazard?.touch(entrant)
+    this.hazard?.touch(entrant, this.time)
   }
 
   private steering(entrant: Entrant, playerSteer: number, dt: number): number {

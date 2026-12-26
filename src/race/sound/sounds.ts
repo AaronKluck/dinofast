@@ -36,9 +36,9 @@ const POWERS: Record<string, Sound> = {
   spinosaurus: [{ call: RUMBLE, loud: 1.3 }],
 }
 
-type Other = 'light' | 'go' | 'win' | 'finish' | 'click'
+type Other = 'heave' | 'slap' | 'light' | 'go' | 'win' | 'finish' | 'click'
 
-const SOUNDS: Record<Exclude<Moment, 'power'> | Other, Part[]> = {
+const SOUNDS: Record<Exclude<Moment, 'power'> | Other, Sound> = {
   ready: tune([[0, 880, 0.12], [0.09, 1320, 0.22]], 0.16),
   /** A whistle that goes round and round, and down. */
   hit: [
@@ -71,6 +71,12 @@ const SOUNDS: Record<Exclude<Moment, 'power'> | Other, Part[]> = {
   bump: [
     { wave: 'noise', pitch: [3200, 1400], lasts: 0.3, loud: 0.45, growl: 22 },
     { wave: 'triangle', pitch: [160, 70], lasts: 0.14, loud: 0.5 },
+  ],
+  /** A giant lifts its tail, and drops it. */
+  heave: [{ call: GROAN, loud: 1.5, speed: 0.72 }],
+  slap: [
+    { wave: 'sine', pitch: [140, 44], lasts: 0.55, loud: 1.2 },
+    { wave: 'triangle', pitch: [290, 95], lasts: 0.2, loud: 0.6 },
   ],
   light: tune([[0, 440, 0.22]]),
   go: tune([[0, 880, 0.6]], 0.36),

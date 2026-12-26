@@ -1,5 +1,6 @@
 import type { RacerInfo } from '../../racers'
 import { COUNTDOWN, LAPS, type Entrant, type Field } from '../field'
+import { Giants, sinceSlap, SLAP } from '../giants'
 import { Ears, type Heard } from './ears'
 import type { Tune } from './music'
 import { Speaker } from './speaker'
@@ -28,6 +29,8 @@ export class Soundtrack {
   private stage: Scene['stage'] = 'start'
   /** How many lights are on. One more than there are means go. */
   private lights = 0
+  /** The time of the race when it listened last. */
+  private before = 0
 
   constructor() {
     addEventListener('click', ({ target }) => {
@@ -37,6 +40,7 @@ export class Soundtrack {
 
   update(scene: Scene): void {
     for (const heard of this.ears.listen(scene.field)) this.playMoment(scene, heard)
+    this.playGiants(scene.field)
     this.playLights(scene)
     this.playFinish(scene)
     this.runEngines(scene)
@@ -49,6 +53,20 @@ export class Soundtrack {
     if (stage === 'start' && moment === 'ready') return
     const { loud, aside } = placeOf(entrant, field)
     if (loud > 0) this.speaker.play(moment, { racer: racers[field.entrants.indexOf(entrant)].id, loud, aside })
+  }
+
+  /** Giants groan before they slap, which is a warning. */
+  private playGiants(field: Field): void {
+    const [before, now] = [this.before, field.time]
+    this.before = now
+    if (!(field.hazard instanceof Giants) || now <= before) return
+    for (const giant of field.hazard.all) {
+      const [since, passed] = [sinceSlap(giant, now), now - before]
+      const { loud, aside } = placeOf({ car: { distance: giant.distance, side: giant.right * 4 } }, field)
+      if (!loud) continue
+      if (since < passed) this.speaker.play('slap', { loud, aside })
+      if (since >= SLAP.windsUp && since - passed < SLAP.windsUp) this.speaker.play('heave', { loud, aside })
+    }
   }
 
   private playLights({ stage, sinceGo }: Scene): void {
@@ -83,7 +101,7 @@ export function tuneFor({ field, stage, sinceGo }: Pick<Scene, 'field' | 'stage'
 }
 
 /** How loud a car is for the player, and on which side. */
-export function placeOf({ car }: Entrant, { player, track }: Field): { loud: number; aside: number } {
+export function placeOf({ car }: { car: Pick<Entrant['car'], 'distance' | 'side'> }, { player, track }: Field): { loud: number; aside: number } {
   const [ahead, side] = [track.between(player.car.distance, car.distance), car.side - player.car.side]
   const away = Math.hypot(ahead, side)
   return { loud: away > HEARD ? 0 : 1 / (1 + (away / HALF_AS_LOUD) ** 2), aside: Math.max(-0.8, Math.min(0.8, side / 8)) }

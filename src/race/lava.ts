@@ -44,6 +44,14 @@ export class Lava implements Hazard {
     return this.ramps.find(({ lip }) => during([0, LOOK], this.track.between(car.distance, lip)))?.side
   }
 
+  room(x: number, z: number): number {
+    return this.stream.room(x, z)
+  }
+
+  onRoad(distance: number): boolean {
+    return this.stream.crosses(distance, HALF + 2)
+  }
+
   /** How far it is to the end of the ramp that a car is on, just past 0 if it has left it, or NaN if there is none. */
   private leftToClimb(entrant: Entrant): number {
     const { distance, side } = entrant.car

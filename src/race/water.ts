@@ -62,6 +62,14 @@ export class Water implements Hazard {
     return ford?.bridge ?? (puddle && around(puddle, car.side))
   }
 
+  room(x: number, z: number): number {
+    return this.stream.room(x, z)
+  }
+
+  onRoad(distance: number): boolean {
+    return this.stream.crosses(distance, HALF + 2)
+  }
+
   /** How deep a car is in the river. It is dry on the bridges. */
   private depth(car: Place): number {
     const onBridge = this.fords.some(({ distance, bridge }) => Math.abs(this.track.between(car.distance, distance)) < HALF * 3 && Math.abs(car.side - bridge) < DRY)

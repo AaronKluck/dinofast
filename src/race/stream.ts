@@ -10,11 +10,16 @@ export type Points = [number, number][]
 
 /** Something on a track that drivers have to watch out for. */
 export interface Hazard {
-  readonly stream: Stream
-  /** What it does to a car, wherever that is now. Called all the time. */
-  touch(entrant: Entrant): void
+  /** What it does to a car, wherever that is now. Called all the time. `time` is in seconds since the start. */
+  touch(entrant: Entrant, time: number): void
   /** The lane that gets a car past what comes soon, if there is anything. */
   safeLane(car: { distance: number; side: number }): number | undefined
+  /** How far a place is from it. Below 0, it takes up that place, so nothing can grow there. */
+  room(x: number, z: number): number
+  /** Whether it is on the road at this distance, where curbs would be in its way. */
+  onRoad(distance: number): boolean
+  /** How far it makes the ground jump up under a car, if it can do that. */
+  jolt?(car: { distance: number }, time: number): number
 }
 
 /** Water or lava that runs over the road in one place or more. */
@@ -38,6 +43,11 @@ export class Stream {
   /** How far a point is from the middle of the stream. */
   away(x: number, z: number): number {
     return Math.min(...this.paths.flat().map((spot) => Math.hypot(spot.x - x, spot.z - z)))
+  }
+
+  /** How far a point is from its banks. Below 0 is in the stream. */
+  room(x: number, z: number): number {
+    return this.away(x, z) - HALF
   }
 
   /** Whether it runs over the road at about this distance. */

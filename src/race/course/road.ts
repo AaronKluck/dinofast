@@ -4,7 +4,6 @@ import { matte } from '../../world/light'
 import { noise } from '../../world/noise'
 import type { Course } from '../courses'
 import { ROAD, type Track } from '../track'
-import { HALF } from '../stream'
 import { withGlow } from './land'
 import { Flat } from './shape'
 import { paintSurface, SURFACES } from './surfaces'
@@ -29,7 +28,7 @@ export function buildRoad(course: Course, full: boolean): Group {
 }
 
 export const hasCurb = ({ track, hazard }: Course, distance: number): boolean =>
-  !hazard?.stream.crosses(distance, HALF + 2) && [-9, 0, 9].some((d) => Math.abs(track.at(distance + d).bend) > SHARP)
+  !hazard?.onRoad(distance) && [-9, 0, 9].some((d) => Math.abs(track.at(distance + d).bend) > SHARP)
 
 function buildCurb(course: Course, side: number): BufferGeometry {
   const lanes = [ROAD - 0.25, ROAD + 0.35].map((lane) => lane * side)

@@ -2,7 +2,6 @@ import { CatmullRomCurve3, ConeGeometry, CylinderGeometry, DodecahedronGeometry,
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { dice } from '../../world/random'
 import type { Biome, Course } from '../courses'
-import { HALF } from '../stream'
 import { painted, type Piece } from './trees'
 
 /** Around the middle of where it stands. x is along the road, and z is to the right. */
@@ -125,7 +124,7 @@ export function buildLandmarks(course: Course, full: boolean): Group {
   return group
 }
 
-/** One every now and then, wherever no other part of the road and no stream is close. */
+/** One every now and then, wherever no other part of the road and no hazard is close. */
 function beside({ id, track, hazard }: Course, random: () => number) {
   const landmarks = BESIDE[id]
   const places = Array.from({ length: Math.ceil(track.length / APART) }, (_, i) => ({
@@ -136,6 +135,6 @@ function beside({ id, track, hazard }: Course, random: () => number) {
   }))
   return places.filter(({ distance, side }) => {
     const { x, z } = track.beside(distance, side)
-    return track.distanceTo(x, z) > 11.5 && !(hazard && hazard.stream.away(x, z) < HALF + 3.5)
+    return track.distanceTo(x, z) > 11.5 && !(hazard && hazard.room(x, z) < 3.5)
   })
 }

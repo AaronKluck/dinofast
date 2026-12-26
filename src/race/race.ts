@@ -86,7 +86,7 @@ export class Race {
     const { car } = field.player
     const height = this.cast.height(this.menu.dinos.chosen, this.field.player)
     if (this.stage === 'start') this.chase.admire(this.track, car, height, aspect, this.time)
-    else this.chase.follow(this.track, car, height, aspect, dt)
+    else this.chase.follow(this.track, car, height + (field.hazard?.jolt?.(car, field.time) ?? 0), aspect, dt)
     this.renderer.render(this.setting.scene, this.chase.camera)
   }
 
@@ -157,6 +157,6 @@ export class Race {
     const wheels = this.cast.update(this.field, this.racers, this.track, this.time)
     // They would be in front of the camera.
     if (this.stage === 'start') this.cast.hideAllBut(this.menu.dinos.chosen)
-    this.setting.update(this.track.beside(car.distance, car.side), wheels, dt)
+    this.setting.update(this.track.beside(car.distance, car.side), wheels, this.field.time, dt)
   }
 }
