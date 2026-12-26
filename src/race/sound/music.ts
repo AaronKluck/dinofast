@@ -1,5 +1,6 @@
 import final from './music/final.mp3?inline'
 import race from './music/race.mp3?inline'
+import { prepare } from './synth'
 
 /** Every tune has this many beats, and they belong together: beat 7 of one can follow beat 6 of the other. */
 const BEATS = 200
@@ -43,7 +44,7 @@ export class Music {
     private readonly audio: AudioContext,
     private readonly to: AudioNode,
   ) {
-    for (const tune of Object.keys(TUNES) as Tune[]) void this.prepare(tune)
+    for (const tune of Object.keys(TUNES) as Tune[]) void prepare(audio, TUNES[tune].recording).then((buffer) => this.ready.set(tune, buffer))
   }
 
   /** Can be called all the time. Another tune takes over on a beat, and no tune means silence. */
@@ -55,12 +56,6 @@ export class Music {
     const { at, beat } = this.playing ? nextBeat(this.audio.currentTime, this.playing) : { at: this.audio.currentTime, beat: 0 }
     this.stop(at, CUT)
     this.playing = this.start(tune, recording, at, beat)
-  }
-
-  private async prepare(tune: Tune): Promise<void> {
-    const { recording } = TUNES[tune]
-    const packed = Uint8Array.from(atob(recording.slice(recording.indexOf(',') + 1)), (letter) => letter.charCodeAt(0))
-    this.ready.set(tune, await this.audio.decodeAudioData(packed.buffer))
   }
 
   private start(tune: Tune, buffer: AudioBuffer, since: number, from: number): Playing {
