@@ -13,7 +13,8 @@ const fill = (): Promise<void> => document.documentElement.requestFullscreen({ n
  */
 export function fillScreen(): void {
   const button = document.querySelector<HTMLElement>('#full')!
-  button.hidden = !document.fullscreenEnabled
+  // A button on the home screen of a tablet opens the game without any bars, as app.webmanifest asks for.
+  button.hidden = !document.fullscreenEnabled || matchMedia('(display-mode: fullscreen)').matches
   if (button.hidden) return
   let wanted = matchMedia('(pointer: coarse)').matches
   button.onclick = () => {
