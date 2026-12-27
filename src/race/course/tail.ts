@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3, type CanvasTexture } from 'three'
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, Vector3, type Texture } from 'three'
 import { ease } from '../../racers/racer'
 import { matte } from '../../world/light'
 import { sinceSlap, SLAP, type Giant } from '../giants'
@@ -58,9 +58,9 @@ export function tailAt(since: number, time: number, count: number): Vector3[] {
   return points
 }
 
-let softSpot: CanvasTexture | undefined
+let softSpot: Texture | undefined
 /** White in the middle, and black at the edges. */
-const soft = (): CanvasTexture =>
+const soft = (): Texture =>
   (softSpot ??= paintTexture(64, (c) => {
     const spot = c.createRadialGradient(32, 32, 8, 32, 32, 32)
     spot.addColorStop(0, '#ffffff')

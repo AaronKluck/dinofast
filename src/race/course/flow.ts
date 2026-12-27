@@ -1,4 +1,4 @@
-import { Color, Mesh, type CanvasTexture, type InstancedMesh, type Material } from 'three'
+import { Color, Mesh, type Texture, type InstancedMesh, type Material } from 'three'
 import { matte } from '../../world/light'
 import { rock } from '../../world/plants'
 import { dice } from '../../world/random'
@@ -18,7 +18,7 @@ const POOL = { wider: 1.5, long: 16 }
 const PICTURE = 11
 
 /** Streams lie flat on the ground, and what floats on them moves by itself. `speed` is in pictures for each second, away from the pool. */
-export function buildFlow({ paths }: Stream, across: Across, height: number, material: Material, floating: CanvasTexture, speed: number): Mesh {
+export function buildFlow({ paths }: Stream, across: Across, height: number, material: Material, floating: Texture, speed: number): Mesh {
   const flat = new Flat()
   for (const path of paths) addRibbon(flat, path, across, height)
   const mesh = new Mesh(flat.build(), Object.assign(material, { vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
@@ -49,7 +49,7 @@ function widening(distance: number): number {
 }
 
 /** Long flat spots along a stream, which go on at the edge of the picture. */
-export function paintFloating(count: number, [ground, spot]: [string, string], [thin, thick]: [number, number], long: number): CanvasTexture {
+export function paintFloating(count: number, [ground, spot]: [string, string], [thin, thick]: [number, number], long: number): Texture {
   const random = dice(count)
   return paintTexture(256, (c) => {
     c.fillStyle = ground

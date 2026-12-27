@@ -1,5 +1,6 @@
-import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
+import { Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
 import type { Axle } from '../racers/racer'
+import { textureOf } from './picture'
 
 const SIZE = 256
 /** Pixels for each unit of length. */
@@ -14,7 +15,7 @@ export function softShadow(axles: Axle[]): Mesh {
   for (const { x, z, r, w } of axles) {
     for (const side of [-1, 1]) patch(c, x, z * side, r * 1.2, w * 0.95, 0.5)
   }
-  const look = { map: new CanvasTexture(canvas), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }
+  const look = { map: textureOf(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }
   const mesh = new Mesh(new PlaneGeometry(SIZE / SCALE, SIZE / SCALE).rotateX(-Math.PI / 2), new MeshBasicMaterial(look))
   mesh.position.y = 0.006
   return mesh

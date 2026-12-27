@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type CanvasTexture } from 'three'
+import { BoxGeometry, CylinderGeometry, Group, Mesh, PlaneGeometry, type Texture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
 import { ROAD, type Track } from '../track'
@@ -25,7 +25,7 @@ function atStart<T extends Group | Mesh>(thing: T, track: Track): T {
   return thing
 }
 
-const checks = (): CanvasTexture =>
+const checks = (): Texture =>
   paintTexture(128, (c) => {
     c.fillStyle = '#f6efdf'
     c.fillRect(0, 0, 128, 128)

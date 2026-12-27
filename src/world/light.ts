@@ -30,11 +30,13 @@ export function addLight(scene: Scene, renderer: WebGLRenderer, { shadows, racer
   scene.add(sun, sun.target, rim, new HemisphereLight('#bfe6f2', '#8a5a36', scenery ? 0.75 : 2.3))
   if (shadows) castShadows(sun, reach, sharp ? 2048 : 1024)
   if (racers || scenery) {
-    scene.environment = reflections ??= new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture
+    scene.environment = reflections ??= paintReflections(renderer)
     scene.environmentIntensity = scenery ? 0.42 : 0.2
   }
   return sun
 }
+
+export const paintReflections = (renderer: WebGLRenderer): Texture => new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture
 
 function castShadows(sun: DirectionalLight, reach: number, size: number): void {
   sun.castShadow = true

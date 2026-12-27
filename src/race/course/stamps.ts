@@ -1,4 +1,4 @@
-import type { CanvasTexture } from 'three'
+import type { Texture } from 'three'
 import { dice } from '../../world/random'
 import { paintPicture } from './textures'
 
@@ -192,10 +192,10 @@ export type Stamp = keyof typeof STAMPS
 
 const ACROSS = 4
 const SIZE = 256
-let sheet: CanvasTexture | undefined
+let sheet: Texture | undefined
 
 /** One picture with all stamps in a grid, so that everything on the ground can be drawn at once. */
-export function stampSheet(full: boolean): CanvasTexture {
+export function stampSheet(full: boolean): Texture {
   return (sheet ??= paintPicture(ACROSS * SIZE, ACROSS * SIZE, full ? 1 : 0.5, (c) => {
     Object.values(STAMPS).forEach((paint, i) => {
       c.save()

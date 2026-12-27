@@ -1,4 +1,4 @@
-import { Group, Mesh, type BufferGeometry, type CanvasTexture } from 'three'
+import { Group, Mesh, type BufferGeometry, type Texture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
 import { noise } from '../../world/noise'
@@ -63,7 +63,7 @@ function ribbon(track: Track, lanes: number[], height: number, shows: (distance:
   return flat.build()
 }
 
-function stripes([one, other]: [string, string]): CanvasTexture {
+function stripes([one, other]: [string, string]): Texture {
   return paintTexture(64, (c) => {
     for (let i = 0; i < 8; i++) {
       c.fillStyle = i % 2 ? one : other

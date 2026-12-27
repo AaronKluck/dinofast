@@ -1,27 +1,24 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
+import { RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
+import { textureOf } from '../../world/picture'
 import { dice } from '../../world/random'
 
 /** Paints a square picture that can be repeated. */
-export function paintTexture(size: number, paint: (c: CanvasRenderingContext2D) => void): CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  paint(canvas.getContext('2d')!)
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.wrapS = texture.wrapT = RepeatWrapping
+export function paintTexture(size: number, paint: (c: CanvasRenderingContext2D) => void): Texture {
+  const texture = paintPicture(size, size, 1, paint)
+  texture.wrapT = RepeatWrapping
   texture.anisotropy = 8
   return texture
 }
 
 /** Paints a picture of any size with see-through parts. `detail` makes it smaller, for tablets. */
-export function paintPicture(wide: number, high: number, detail: number, paint: (c: CanvasRenderingContext2D) => void): CanvasTexture {
+export function paintPicture(wide: number, high: number, detail: number, paint: (c: CanvasRenderingContext2D) => void): Texture {
   const canvas = document.createElement('canvas')
   canvas.width = wide * detail
   canvas.height = high * detail
   const c = canvas.getContext('2d')!
   c.scale(detail, detail)
   paint(c)
-  const texture = new CanvasTexture(canvas)
+  const texture = textureOf(c)
   texture.colorSpace = SRGBColorSpace
   texture.wrapS = RepeatWrapping
   texture.anisotropy = 4
@@ -29,7 +26,7 @@ export function paintPicture(wide: number, high: number, detail: number, paint: 
 }
 
 /** The same picture, repeated a number of times each way. */
-export function stretched(texture: CanvasTexture, across: number, down: number): CanvasTexture {
+export function stretched(texture: Texture, across: number, down: number): Texture {
   const copy = texture.clone()
   copy.repeat.set(across, down)
   return copy

@@ -1,4 +1,4 @@
-import { Color, type CanvasTexture } from 'three'
+import type { Texture } from 'three'
 import type { Biome } from '../courses'
 import { paintCells } from './cells'
 import { paintTexture, speckle } from './textures'
@@ -14,9 +14,8 @@ interface Surface {
   /** The color of the haze far away, and of the dust behind the wheels. */
   haze: string
   dust: string
-  /** The sky just above the trees and high up, and how the painted trees far away look. */
+  /** The sky just above the painted view far away, and high up. */
   sky: [low: string, high: string]
-  trees: { color: Color; tall: number }
   /** What glows on the road and the land, on black. */
   glow?: Paint
 }
@@ -89,16 +88,16 @@ const embers: Paint = (c) => {
 }
 
 export const SURFACES: Record<Biome, Surface> = {
-  jungle: { road: dirt, land: grass, curb: ['#d5402b', '#f6efdf'], haze: '#4f8f68', dust: '#e3bd8a', sky: ['#a9e0e6', '#1f93c9'], trees: { color: new Color(1, 1, 1), tall: 1 } },
-  river: { road: mud, land: wetGrass, curb: ['#2f86c9', '#f6efdf'], haze: '#4d9384', dust: '#8a6a4c', sky: ['#c4e8ea', '#4aa3c4'], trees: { color: new Color(0.75, 1, 1.1), tall: 0.9 } },
-  meadow: { road: cracked(8, ['#d3a566', '#dfb67a', '#c59554', '#b98849']), land: cracked(5, ['#bf9f4c', '#cdb05c', '#ab8b3f', '#a0973f']), curb: ['#e08a2c', '#fbeecb'], haze: '#a9a765', dust: '#f0d79c', sky: ['#eef0cf', '#3f9fdc'], trees: { color: new Color(2.3, 1.15, 0.6), tall: 0.42 } },
-  volcano: { road: rock, land: rock, curb: ['#26222a', '#ff7a2a'], haze: '#5b4641', dust: '#77696a', sky: ['#f2925a', '#5a4468'], trees: { color: new Color(1.5, 0.34, 0.42), tall: 0.5 }, glow: embers },
+  jungle: { road: dirt, land: grass, curb: ['#d5402b', '#f6efdf'], haze: '#4f8f68', dust: '#e3bd8a', sky: ['#a9e0e6', '#1f93c9'] },
+  river: { road: mud, land: wetGrass, curb: ['#2f86c9', '#f6efdf'], haze: '#4d9384', dust: '#8a6a4c', sky: ['#c4e8ea', '#4aa3c4'] },
+  meadow: { road: cracked(8, ['#d3a566', '#dfb67a', '#c59554', '#b98849']), land: cracked(5, ['#bf9f4c', '#cdb05c', '#ab8b3f', '#a0973f']), curb: ['#e08a2c', '#fbeecb'], haze: '#a9a765', dust: '#f0d79c', sky: ['#eef0cf', '#3f9fdc'] },
+  volcano: { road: rock, land: rock, curb: ['#26222a', '#ff7a2a'], haze: '#5b4641', dust: '#77696a', sky: ['#f2925a', '#5a4468'], glow: embers },
 }
 
-const painted = new Map<Paint, CanvasTexture>()
+const painted = new Map<Paint, Texture>()
 
 /** Paints each picture only once. On tablets, they are half as big. */
-export function paintSurface(paint: Paint, full: boolean): CanvasTexture {
+export function paintSurface(paint: Paint, full: boolean): Texture {
   const picture = painted.get(paint) ?? paintTexture(full ? 512 : 256, paint)
   painted.set(paint, picture)
   return picture

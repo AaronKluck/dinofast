@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type CanvasTexture } from 'three'
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Texture } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { matte } from '../../world/light'
 import { RAMP } from '../jump'
@@ -55,7 +55,7 @@ function tilted(shape: BufferGeometry, above: number): BufferGeometry {
 }
 
 /** Planks with two arrows. Forward is to the right in the picture. */
-const paintArrows = (): CanvasTexture =>
+const paintArrows = (): Texture =>
   paintTexture(256, (c) => {
     for (let i = 0; i < 8; i++) {
       c.fillStyle = i % 2 ? '#c48a4c' : '#b57c40'

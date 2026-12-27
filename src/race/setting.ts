@@ -15,6 +15,7 @@ export class Setting {
   /** Everything that was built so far, because building takes a moment. */
   private readonly built = new Map<Course, Surroundings>()
   private here?: Surroundings
+  private course?: Course
 
   constructor(
     private readonly renderer: WebGLRenderer,
@@ -22,6 +23,7 @@ export class Setting {
   ) {
     this.daylight = new Daylight(this.scene, renderer, detail)
     for (const { mesh } of Object.values(this.dust)) this.scene.add(mesh)
+    renderer.domElement.addEventListener('webglcontextrestored', () => this.repaint())
   }
 
   /** Shows this course, and none of the others. */
@@ -30,6 +32,7 @@ export class Setting {
     this.here = this.built.get(course) ?? buildCourse(course, this.renderer, this.detail.scenery)
     this.scene.add(this.here.group)
     this.built.set(course, this.here)
+    this.course = course
     this.daylight.setHaze(SURFACES[course.id].haze)
     this.dust.dry.setColor(SURFACES[course.id].dust)
   }
@@ -42,5 +45,12 @@ export class Setting {
     }
     this.daylight.follow(watched)
     for (const kind of ['dry', 'wet', 'hot'] as const) this.dust[kind].update(wheels[kind], dt)
+  }
+
+  /** Shadows on the ground and reflections are painted by the graphics card, and gone after it restarts. */
+  private repaint(): void {
+    this.built.clear()
+    this.daylight.repaint()
+    if (this.course) this.travel(this.course)
   }
 }

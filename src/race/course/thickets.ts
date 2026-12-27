@@ -1,4 +1,4 @@
-import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type CanvasTexture, type Color, type Object3D } from 'three'
+import { DoubleSide, MeshBasicMaterial, PlaneGeometry, type Color, type Object3D, type Texture } from 'three'
 import { dice } from '../../world/random'
 import type { Course } from '../courses'
 import { Giants } from '../giants'
@@ -17,7 +17,7 @@ const WIDTH = 24
 const GREENS: Greens = ['#174a2c', '#2b7536', '#58a23f']
 const SUNNY: Greens = ['#22622f', '#3d8c3a', '#7dbb48']
 
-let map: CanvasTexture | undefined
+let map: Texture | undefined
 
 /** Painted walls of trees and leaves that hide how flat the land is. One flat card is much cheaper than real trees. */
 export function buildThickets({ id, track, hazard }: Course, full: boolean): Object3D {

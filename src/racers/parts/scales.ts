@@ -1,14 +1,15 @@
-import { CanvasTexture, RepeatWrapping } from 'three'
+import { RepeatWrapping, type Texture } from 'three'
+import { textureOf } from '../../world/picture'
 
 const SIZE = 512
 const CELLS = 15
 
-let made: CanvasTexture | undefined
+let made: Texture | undefined
 
 /** A repeating picture of lizard scales: bright in the middle of each scale, dark in the gaps. */
-export const scales = (): CanvasTexture => (made ??= draw())
+export const scales = (): Texture => (made ??= draw())
 
-function draw(): CanvasTexture {
+function draw(): Texture {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = SIZE
   const c = canvas.getContext('2d')!
@@ -18,7 +19,7 @@ function draw(): CanvasTexture {
     image.data.set([v, v, v, 255], i * 4)
   }
   c.putImageData(image, 0, 0)
-  const texture = new CanvasTexture(canvas)
+  const texture = textureOf(c)
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.anisotropy = 8
   return texture
