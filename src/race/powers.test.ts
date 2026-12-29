@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { steerWell } from './driving'
 import { Field, type Entrant } from './field'
-import { isDizzy, SPIN, type Power } from './power'
+import { isDizzy, SPIN, topPace, type Power } from './power'
 import { RACERS } from '../racers'
 import { ON_HEAD, POUNCE } from './pounce'
 import { LANDS } from '../racers/spinosaurus/water'
@@ -82,7 +82,7 @@ describe('the charge', () => {
   it('gets further than the chomp', () => {
     const [chomp, charge] = [use(CHOMP), use(CHARGE)]
     for (const { field } of [chomp, charge]) run(field, 3)
-    expect(charge.player.car.distance).toBeGreaterThan(chomp.player.car.distance + 5)
+    expect(charge.player.car.distance).toBeGreaterThan(chomp.player.car.distance + 1)
   })
 })
 
@@ -146,6 +146,18 @@ describe('the tail', () => {
       run(field, 2)
       expect(wasHit(player)).toBe(true)
     }
+  })
+
+  it('makes the player race off for three seconds, but not a rival', () => {
+    const { field, player, rivals: [other] } = use(TAIL, [-60, 0])
+    other.power = TAIL
+    for (const entrant of [player, other]) Object.assign(entrant, { sincePower: 0, spent: true })
+    const paceAt = (sincePower: number) => [player, other].map((e) => topPace({ ...e, sincePower }) / e.pace)
+    expect(paceAt(0.1)).toEqual([1, 1])
+    for (const time of [0.3, 3.2]) expect(paceAt(time)).toEqual([TAIL.boost, 1])
+    expect(paceAt(3.4)).toEqual([1, 1])
+    run(field, 2)
+    expect(player.car.speed).toBeGreaterThan(28)
   })
 
   it('leaves alone cars that it overtakes', () => {
@@ -256,7 +268,7 @@ describe('the splash', () => {
   })
 
   it('leaves room to drive around, and dries up', () => {
-    const { field, rivals: [aside, late], player } = use(SPLASH, [-9, 4], [-160, 0])
+    const { field, rivals: [aside, late], player } = use(SPLASH, [-9, 4], [-200, 0])
     run(field, 9.5)
     expect(late.car.distance).toBeGreaterThan(player.puddle!.distance)
     expect([aside, late].map((e) => e.sinceSkid > 10)).toEqual([true, true])

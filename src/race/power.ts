@@ -27,6 +27,8 @@ export interface Power {
   /** While it lasts, the car is this many times faster. */
   dash: [from: number, to: number]
   boost: number
+  /** The player also gets the boost during this time, even after hitting someone or being turned away. Rivals do not. */
+  rush?: [from: number, to: number]
   /** While it is high enough to pass over other cars, bumps and grass do not matter. */
   aloft?: [from: number, to: number]
   /** An automatic power uses itself, and turns away others that hit its owner. */
@@ -43,7 +45,8 @@ export interface Power {
 
 export const isDizzy = (entrant: Entrant): boolean => entrant.sinceSpin < SPIN.lasts
 export const isSkidding = (entrant: Entrant): boolean => entrant.sinceSkid < SKID.lasts
-export const isDashing = ({ power, sincePower, spent }: Entrant): boolean => !spent && during(power.dash, sincePower)
+export const isDashing = (entrant: Entrant): boolean => (!entrant.spent && during(entrant.power.dash, entrant.sincePower)) || isRushing(entrant)
+const isRushing = ({ power, sincePower, rival }: Entrant): boolean => !rival && power.rush !== undefined && during(power.rush, sincePower)
 export const isReady = (entrant: Entrant): boolean => entrant.sincePower >= entrant.power.recharge && !isDizzy(entrant)
 
 export const isJumping = (entrant: Entrant): boolean => entrant.sinceJump < JUMP.lasts
@@ -69,7 +72,7 @@ export const topSpeed = (entrant: Entrant): number => RULES.topSpeed * topPace(e
 export function topPace(entrant: Entrant): number {
   if (isDizzy(entrant)) return SPIN.speed
   const wading = entrant.power.swims ? 1 : 1 - entrant.depth * (1 - WADING)
-  return entrant.pace * wading * (isDashing(entrant) ? entrant.power.boost : 1) * (isJumping(entrant) ? JUMP.boost : 1)
+  return entrant.pace * entrant.hurry * wading * (isDashing(entrant) ? entrant.power.boost : 1) * (isJumping(entrant) ? JUMP.boost : 1)
 }
 
 export const during = ([from, to]: [number, number], time: number) => time >= from && time < to

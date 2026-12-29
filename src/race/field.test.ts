@@ -57,6 +57,11 @@ const average = (numbers: number[]) => numbers.reduce((a, b) => a + b) / numbers
 
 describe('a fair race', () => {
   it('is usually won by driving well', () => expect(places(() => good).filter((p) => p === 1).length).toBeGreaterThanOrEqual(6))
+  it('makes the player a bit faster than anyone else', () => {
+    const { player, entrants } = new Field(JUNGLE, paces(0))
+    expect(player.pace).toBeGreaterThan(1)
+    expect(player.pace).toBe(Math.max(...entrants.map(({ pace }) => pace)))
+  })
   it('is not won by doing nothing', () => expect(race(() => 0)).toBe(5))
   it('is not won by random tapping, even after many losses', () => {
     for (const seed of [1, 2, 3, 4]) expect(race(wild(seed), 9)).toBeGreaterThan(1)
@@ -72,9 +77,19 @@ describe.each(COURSES.map((course) => [course.id, course] as const))('a race on 
   it('is usually won by driving well', () => {
     expect(seeds.filter((seed) => race(goodOn(course.track), 0, seed, CHOMP, course) === 1).length).toBeGreaterThanOrEqual(4)
   })
-  it('is not won by random tapping', () => {
-    for (const seed of seeds.slice(1, 4)) expect(race(wild(seed), 4, seed, CHOMP, course)).toBeGreaterThan(1)
+  // Catching up makes a lucky win possible, about once in a hundred races.
+  it('is hardly ever won by random tapping', () => {
+    expect(seeds.filter((seed) => race(wild(seed), 4, seed, CHOMP, course) === 1).length).toBeLessThanOrEqual(1)
   })
+})
+
+it('gives two cars that arrive at the same moment a place each', () => {
+  const field = new Field(JUNGLE, paces(0))
+  const [behind, , , ahead] = field.entrants
+  behind.car.distance = LAPS * JUNGLE.length + 1
+  ahead.car.distance = LAPS * JUNGLE.length + 2
+  field.tick(0, DT)
+  expect([ahead.finished, behind.finished]).toEqual([1, 2])
 })
 
 it('never lets cars drive through each other for long', () => {

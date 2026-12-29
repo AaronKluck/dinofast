@@ -31,11 +31,11 @@ const HORNS: Reach = { ahead: [-1, 5.4], aside: 2.6 }
 /** Roughly in line, and close enough to catch up with. */
 const IN_LINE: Reach = { ahead: [0, 14], aside: 1.8 }
 
-/** The Triceratops runs straight on, much faster and for longer, and hits everyone it touches. The driver has to aim. */
+/** The Triceratops runs straight on for longer, and hits everyone it touches. The driver has to aim. */
 export const CHARGE: Power = {
   recharge: 8,
   dash: [0.5, 2.1],
-  boost: 1.4,
+  boost: 1.2,
   tempting: (self, others) => nearest(self, others, IN_LINE) !== undefined,
   act(self, others) {
     for (const other of others) {

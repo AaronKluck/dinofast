@@ -11,11 +11,12 @@ const SWING = 1
 /** Two cars are beside each other, and not one behind the other, from this angle on. Straight behind is 0. */
 const BESIDE = 0.44
 
-/** The Stegosaurus whacks anyone who catches up with it, all by itself. */
+/** The Stegosaurus whacks anyone who catches up with it, all by itself. The player's then races off, or this power would win far less often than the others. */
 export const TAIL: Power = {
   recharge: 8,
   dash: [0, 0],
-  boost: 1,
+  boost: 1.4,
+  rush: [LANDS[0], 3.3],
   automatic: true,
   tempting: () => false,
   act(self, others) {

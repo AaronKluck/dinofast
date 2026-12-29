@@ -1,4 +1,6 @@
 import { bump } from './bump'
+import { catchUp } from './catchUp'
+import { PLAYER_PACE } from './difficulty'
 import { drive, newCar, steerWell, type Car } from './driving'
 import { begin, dash, isAloft, isDizzy, isReady, isSkidding, SKID, topPace, type Power } from './power'
 import { CHOMP } from './powers'
@@ -20,6 +22,8 @@ export interface Entrant {
   car: Car
   /** Part of the top speed that it drives at. */
   pace: number
+  /** How many times faster it goes, to catch up with the leader. */
+  hurry: number
   power: Power
   /** Seconds since it used its power, and since it was hit. */
   sincePower: number
@@ -63,7 +67,7 @@ export class Field {
     readonly hazard?: Hazard,
   ) {
     const rivals = paces.map((pace, i) => this.enter(i, pace, powers[i], planRival(seed * 100 + i)))
-    this.entrants = [...rivals, this.enter(paces.length, 1, powers[paces.length])]
+    this.entrants = [...rivals, this.enter(paces.length, PLAYER_PACE, powers[paces.length])]
   }
 
   get player(): Entrant {
@@ -93,17 +97,22 @@ export class Field {
   /** Moves everything by a short time. `steer` is the player's. */
   tick(steer: number, dt: number): void {
     this.time += dt
+    this.hurry()
     for (const entrant of this.entrants) this.move(entrant, steer, dt)
     for (const entrant of this.entrants) this.act(entrant)
     this.keepApart()
-    for (const entrant of this.entrants) {
-      if (!entrant.finished && entrant.car.distance >= LAPS * this.track.length) entrant.finished = this.place(entrant)
-    }
+    this.finish()
   }
 
   private enter(slot: number, pace: number, power: Power = CHOMP, rival?: Rival): Entrant {
     const [behind, side] = SLOTS[slot]
-    return { car: newCar(-behind, side), pace, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, sinceJump: 99, sinceBurn: 99, depth: 0, climb: 0, spent: true, towards: 0 }
+    return { car: newCar(-behind, side), pace, hurry: 1, power, rival, sincePower: 99, sinceSpin: 99, sinceBonk: 99, sinceSkid: 99, sinceJump: 99, sinceBurn: 99, depth: 0, climb: 0, spent: true, towards: 0 }
+  }
+
+  /** Everyone behind the leader goes faster. */
+  private hurry(): void {
+    const lead = Math.max(...this.entrants.map(({ car }) => car.distance))
+    for (const entrant of this.entrants) entrant.hurry = catchUp(lead - entrant.car.distance)
   }
 
   private move(entrant: Entrant, playerSteer: number, dt: number): void {
@@ -132,6 +141,12 @@ export class Field {
   private keepApart(): void {
     const solid = this.entrants.filter((e) => !isDizzy(e) && !isAloft(e))
     solid.forEach((a, i) => solid.slice(i + 1).forEach((b) => bump(a.car, b.car)))
+  }
+
+  /** Two cars can arrive at the same moment. Then the one that got further is first. */
+  private finish(): void {
+    const arriving = this.entrants.filter((e) => !e.finished && e.car.distance >= LAPS * this.track.length)
+    for (const entrant of arriving.sort((a, b) => b.car.distance - a.car.distance)) entrant.finished = this.place(entrant)
   }
 }
 
